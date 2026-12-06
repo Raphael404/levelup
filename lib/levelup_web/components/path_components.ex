@@ -339,8 +339,8 @@ defmodule LevelupWeb.PathComponents do
   def key_hint(%{fault: nil, model: model, recent: [%{result: {:http, status}} | _]})
       when status in [401, 403] do
     "#{Models.provider_label(model.provider)} rejected the API key. Check " <>
-      "#{Models.provider_env(model.provider)}: it must be a #{Models.provider_label(model.provider)} key, " <>
-      "without quotes or spaces, from an account with API credit. Then restart the app."
+      "#{Models.provider_env(model.provider)}: it must be an API key from " <>
+      "#{Models.provider_label(model.provider)}, from an account with API credit. Then restart the app."
   end
 
   def key_hint(_status), do: nil
