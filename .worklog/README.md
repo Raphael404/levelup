@@ -164,6 +164,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D11. Advisor answers are validated contracts, and every feature has a fallback
+
+- **When:** day 3
+- **Area:** agent feature
+- **Context:** the agent feature must visibly change the experience and keep working when the model fails or answers nonsense.
+- **Options considered:** show the model's prose as is; let the model write the path; ask for JSON, validate it with embedded Ecto schemas, check it against the graph, and fall back to deterministic answers.
+- **Choice:** three features (path review with per-step focus, exercise and skip hints; "why this order?" with an optional reorder; free-text goal → skills). Each prompt states the exact JSON shape; `Advisor.Output` extracts and casts it; unknown skill ids are dropped; a reorder is only offered if it has exactly the path's steps and `Path.violations/2` finds nothing, otherwise it is rejected with the reason. Functions return `{:ok, result}` or `{:fallback, result, reason}`, never a bare error.
+- **Why:** the model adds what rules can't (tailored focus and exercises, arguing about order), but it can't break the path: prerequisites and the skill list stay the engine's job. Fallbacks are built from the same graph, so they are less personal but never wrong. Trade-off: some prompt tokens spent on the catalog for goal mapping.
+- **Agent's role:** I asked for "an agent that argues about the order but can't break prerequisites". A test caught the keyword fallback matching "AI" inside "LangChain"; the agent switched to word-boundary matching. I asked it to replace a test that could silently skip with one that always runs.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
