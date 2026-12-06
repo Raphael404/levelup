@@ -139,11 +139,16 @@ defmodule LevelupWeb.ProfileLiveTest do
       {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
       refute has_element?(view, "#switch-hint")
 
+      Gateway.subscribe()
+
       for _ <- 1..2 do
         view |> element("#review-button") |> render_click()
         render_async(view, @async_timeout)
       end
 
+      # The gateway records failures asynchronously and then broadcasts its
+      # status; wait for that broadcast before checking what the page shows.
+      assert_receive {:llm_status, %{failures: 2}}, @async_timeout
       assert has_element?(view, "#switch-hint", "Try another model, for example Mock smart")
     end
 
