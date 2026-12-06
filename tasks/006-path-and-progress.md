@@ -1,6 +1,6 @@
 # 006 · Learning path and progress
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `feat/path-and-progress`
 - **Capability:** learning path, progress check
 - **Decisions:** D7, D8
@@ -19,8 +19,8 @@ budget, tracks progress, and explains what changed when it's rebuilt.
 
 ## Steps
 
-- [ ] topological order with deterministic tie-break
-- [ ] estimates (new / level-up / transfer) and sessions
-- [ ] persistence and status transitions
-- [ ] replan + diff + revisions
-- [ ] tests
+- [x] topological order with deterministic tie-break
+- [x] estimates (new / level-up / transfer) and sessions
+- [x] persistence and status transitions
+- [x] replan + diff + revisions
+- [x] tests
