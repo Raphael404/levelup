@@ -9,6 +9,7 @@ defmodule LevelupWeb.PathComponents do
 
   import LevelupWeb.CoreComponents, only: [icon: 1]
 
+  alias Levelup.LLM.Models
   alias Levelup.Planning.{Progress, Step}
   alias Levelup.Skills
   alias Levelup.Skills.Level
@@ -325,10 +326,36 @@ defmodule LevelupWeb.PathComponents do
   defp status_text(%{breaker: :open}), do: "Advisor paused after repeated failures"
   defp status_text(%{breaker: :half_open}), do: "Advisor reconnecting"
 
-  defp status_text(%{configured?: false}),
-    do: "Advisor offline: no API key, using the built-in engine"
+  defp status_text(%{configured?: false, model: model}),
+    do:
+      "Advisor offline: set #{Models.provider_env(model.provider)} to use #{model.label}. Using built-in rules."
 
-  defp status_text(_status), do: "Advisor online"
+  defp status_text(%{model: model}),
+    do: "Advisor online: #{model.label}, via #{Models.provider_label(model.provider)}"
+
+  @doc """
+  A suggestion to switch models when the current one keeps failing, or nil.
+  During a simulated outage switching wouldn't help, so there is none.
+  """
+  def switch_hint(%{fault: fault}) when not is_nil(fault), do: nil
+
+  def switch_hint(%{model: model, models: models} = status) do
+    others = for %{model: other, available?: true} <- models, other.id != model.id, do: other
+
+    cond do
+      not struggling?(status) ->
+        nil
+
+      others != [] ->
+        "#{model.label} keeps failing. Try another model, for example #{hd(others).label}."
+
+      true ->
+        "#{model.label} keeps failing. Add a key for another provider to switch models."
+    end
+  end
+
+  defp struggling?(%{breaker: breaker, failures: failures}),
+    do: breaker != :closed or failures >= 2
 
   @doc "Label for a simulated fault."
   def fault_label(:timeout), do: "model times out"

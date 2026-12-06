@@ -18,7 +18,10 @@ defmodule Levelup.LLM.AnthropicTest do
     Application.put_env(
       :levelup,
       Levelup.LLM,
-      Keyword.merge(original, api_key: "test-key", req_options: [plug: {Req.Test, Anthropic}])
+      Keyword.merge(original,
+        anthropic_api_key: "test-key",
+        anthropic_req_options: [plug: {Req.Test, Anthropic}]
+      )
     )
 
     on_exit(fn -> Application.put_env(:levelup, Levelup.LLM, original) end)
@@ -37,7 +40,7 @@ defmodule Levelup.LLM.AnthropicTest do
       })
     end)
 
-    assert {:ok, "Hello"} = Anthropic.complete(@request)
+    assert {:ok, "Hello"} = Anthropic.complete(@request, model: "claude-sonnet-5-5")
   end
 
   test "maps HTTP errors" do
@@ -66,7 +69,7 @@ defmodule Levelup.LLM.AnthropicTest do
     Application.put_env(
       :levelup,
       Levelup.LLM,
-      Keyword.put(Application.get_env(:levelup, Levelup.LLM), :api_key, nil)
+      Keyword.put(Application.get_env(:levelup, Levelup.LLM), :anthropic_api_key, nil)
     )
 
     refute Anthropic.configured?()

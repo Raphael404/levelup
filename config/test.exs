@@ -9,9 +9,9 @@ config :levelup, Levelup.Repo,
   database: Path.expand("../levelup_test.db", __DIR__),
   pool_size: 5,
   pool: Ecto.Adapters.SQL.Sandbox,
-  # Async tests write concurrently; SQLite allows one writer at a time, so
-  # wait for the lock instead of failing with "Database busy" on slow CI runners.
-  busy_timeout: 15_000
+  # Database tests run serially (see Levelup.DataCase); the timeout covers
+  # short waits for the write lock on slow CI runners.
+  busy_timeout: 5_000
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
@@ -24,7 +24,9 @@ config :levelup, LevelupWeb.Endpoint,
 # Tests never call a real model: the provider is a Mox mock and the
 # timings are shortened so failure paths run fast.
 config :levelup, Levelup.LLM,
-  provider: Levelup.LLM.Mock,
+  providers: [mock: Levelup.LLM.Mock],
+  models: [{:mock, "mock-fast", "Mock fast"}, {:mock, "mock-smart", "Mock smart"}],
+  default_model: "mock-fast",
   timeout: 200,
   fault_timeout: 50,
   backoff_ms: 1,

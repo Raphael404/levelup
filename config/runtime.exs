@@ -23,11 +23,29 @@ end
 if config_env() != :test do
   llm = Application.get_env(:levelup, Levelup.LLM, [])
 
+  # Docker Compose passes unset variables as empty strings.
+  env = fn name ->
+    case System.get_env(name) do
+      blank when blank in [nil, ""] -> nil
+      value -> value
+    end
+  end
+
+  default_provider =
+    case env.("LEVELUP_LLM_PROVIDER") do
+      "anthropic" -> :anthropic
+      "openai" -> :openai
+      _auto -> nil
+    end
+
   config :levelup,
          Levelup.LLM,
          Keyword.merge(llm,
-           api_key: System.get_env("ANTHROPIC_API_KEY"),
-           model: System.get_env("LEVELUP_LLM_MODEL", Keyword.get(llm, :model))
+           anthropic_api_key: env.("ANTHROPIC_API_KEY"),
+           openai_api_key: env.("OPENAI_API_KEY"),
+           openai_base_url: env.("OPENAI_BASE_URL"),
+           default_provider: default_provider,
+           default_model: env.("LEVELUP_LLM_MODEL")
          )
 end
 

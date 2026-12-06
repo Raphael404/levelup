@@ -3,9 +3,12 @@ defmodule Levelup.LLM do
   The contract every LLM provider implements, and the shared types.
 
   Nothing outside `Levelup.LLM.Gateway` calls a provider directly: the
-  gateway adds timeouts, retries, a circuit breaker and fault injection.
-  Tests swap the provider for `Levelup.LLM.Mock` (Mox), so the suite never
-  touches the network.
+  gateway adds timeouts, retries, a circuit breaker and fault injection, and
+  picks the provider from the selected model (`Levelup.LLM.Models`).
+
+  Providers: `Levelup.LLM.Anthropic` (Claude) and `Levelup.LLM.OpenAI`
+  (ChatGPT, or any OpenAI-compatible server such as Ollama). Tests use
+  `Levelup.LLM.Mock` (Mox), so the suite never touches the network.
   """
 
   defmodule Request do
@@ -31,15 +34,11 @@ defmodule Levelup.LLM do
           | {:transport, term()}
           | {:crashed, term()}
 
-  @doc "Sends a request and returns the model's text."
+  @doc "Sends a request to the model named in `opts[:model]` and returns its text."
   @callback complete(Request.t(), keyword()) :: {:ok, String.t()} | {:error, error()}
 
   @doc "True when the provider is configured (for example, an API key is set)."
   @callback configured?() :: boolean()
-
-  @doc "The provider module from config."
-  @spec provider() :: module()
-  def provider, do: config(:provider, Levelup.LLM.Anthropic)
 
   @doc "Reads a key from `config :levelup, Levelup.LLM`."
   @spec config(atom(), term()) :: term()

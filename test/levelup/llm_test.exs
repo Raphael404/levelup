@@ -26,7 +26,7 @@ defmodule Levelup.LLMTest do
   end
 
   test "config/2 reads the app config with a default" do
-    assert LLM.provider() == Levelup.LLM.Mock
+    assert LLM.config(:default_model) == "mock-fast"
     assert LLM.config(:does_not_exist, :fallback) == :fallback
   end
 end

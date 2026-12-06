@@ -21,6 +21,7 @@ defmodule LevelupWeb.ProfileLiveTest do
     Gateway.reset()
     on_exit(&Gateway.reset/0)
     stub(Levelup.LLM.Mock, :configured?, fn -> true end)
+    :ok = Gateway.select_model("mock-fast")
     :ok
   end
 
@@ -118,6 +119,32 @@ defmodule LevelupWeb.ProfileLiveTest do
       view |> element("#review-button") |> render_click()
       assert render_async(view, @async_timeout) =~ "Built-in review"
       assert has_element?(view, "#review-fallback", "service had an error (503)")
+    end
+
+    test "the model picker switches the advisor's model", %{conn: conn, profile: profile} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      assert has_element?(view, "#advisor-status", "Mock fast")
+
+      view |> form("#model-form", model: "mock-smart") |> render_change()
+
+      assert has_element?(view, "#advisor-status", "Mock smart")
+      assert %{model: %{id: "mock-smart"}} = Gateway.status()
+    end
+
+    test "suggests another model when the current one keeps failing", %{
+      conn: conn,
+      profile: profile
+    } do
+      stub(Levelup.LLM.Mock, :complete, fn _, _ -> {:error, {:http, 500}} end)
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      refute has_element?(view, "#switch-hint")
+
+      for _ <- 1..2 do
+        view |> element("#review-button") |> render_click()
+        render_async(view, @async_timeout)
+      end
+
+      assert has_element?(view, "#switch-hint", "Try another model, for example Mock smart")
     end
 
     test "the advisor review uses the model's notes", %{conn: conn, profile: profile} do
