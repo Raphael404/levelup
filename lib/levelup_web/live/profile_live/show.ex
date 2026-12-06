@@ -6,6 +6,9 @@ defmodule LevelupWeb.ProfileLive.Show do
   responsive and a failed call only changes what the advisor panel shows.
   The page subscribes to path changes and to the LLM gateway status, so
   other tabs and the outage switch update it live.
+
+  Data loads once the live connection is up; the first HTTP render shows
+  skeleton cards instead, so the database isn't queried twice per visit.
   """
 
   use LevelupWeb, :live_view
@@ -15,24 +18,40 @@ defmodule LevelupWeb.ProfileLive.Show do
   alias Levelup.{Advisor, LLM, Planning, Profiles, Skills}
   alias Levelup.Advisor.{Answer, Review}
   alias Levelup.LLM.{Gateway, Models}
+  alias Levelup.Planning.Step
   alias Levelup.Profiles.Profile
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     profile = Profiles.get_profile!(id)
 
+    socket =
+      assign(socket,
+        page_title: profile.name,
+        profile: profile,
+        review: nil,
+        review_reason: nil,
+        reviewing?: false,
+        chat: [],
+        ask_form: empty_ask_form(),
+        interpreting?: false
+      )
+
     if connected?(socket) do
       Planning.subscribe(profile)
       Gateway.subscribe()
-    end
 
-    {:ok,
-     socket
-     |> assign(review: nil, review_reason: nil, chat: [], interpreting?: false)
-     |> assign(llm: Advisor.status())
-     |> load(profile)
-     |> maybe_interpret_goal()}
+      {:ok,
+       socket
+       |> assign(loading?: false, llm: Advisor.status())
+       |> load(profile)
+       |> maybe_interpret_goal()}
+    else
+      {:ok, assign(socket, loading?: true)}
+    end
   end
+
+  defp empty_ask_form, do: to_form(%{"question" => ""})
 
   ## Loading
 
@@ -116,8 +135,9 @@ defmodule LevelupWeb.ProfileLive.Show do
     profile = socket.assigns.profile
     step = Planning.get_step!(profile, String.to_integer(id))
 
-    {:ok, _step} = step_action(action, profile, step)
-    {:noreply, reload(socket)}
+    {:ok, step} = step_action(action, profile, step)
+    socket = reload(socket)
+    {:noreply, put_flash(socket, :info, step_feedback(action, step, socket.assigns.next_step))}
   end
 
   ## Events: gap
@@ -138,9 +158,16 @@ defmodule LevelupWeb.ProfileLive.Show do
 
   ## Events: advisor
 
+  def handle_event("review", _params, %{assigns: %{reviewing?: true}} = socket),
+    do: {:noreply, socket}
+
   def handle_event("review", _params, socket) do
     profile = socket.assigns.profile
-    {:noreply, start_async(socket, :review, fn -> Advisor.review(profile) end)}
+
+    {:noreply,
+     socket
+     |> assign(reviewing?: true)
+     |> start_async(:review, fn -> Advisor.review(profile) end)}
   end
 
   def handle_event("ask", %{"question" => question}, socket) do
@@ -161,6 +188,7 @@ defmodule LevelupWeb.ProfileLive.Show do
         {:noreply,
          socket
          |> update(:chat, &(&1 ++ [entry]))
+         |> assign(ask_form: empty_ask_form())
          |> start_async({:challenge, entry.id}, fn -> Advisor.challenge(profile, question) end)}
     end
   end
@@ -194,6 +222,25 @@ defmodule LevelupWeb.ProfileLive.Show do
     {:noreply, socket}
   end
 
+  defp step_feedback("log_session", %{status: :done} = step, next),
+    do: "#{Skills.skill_name(step.skill_id)} done." <> next_up(next)
+
+  defp step_feedback("log_session", step, _next),
+    do:
+      "Session logged: #{Skills.skill_name(step.skill_id)}, #{step.sessions_done} of #{step.sessions}."
+
+  defp step_feedback("complete", step, next),
+    do: "#{Skills.skill_name(step.skill_id)} marked done." <> next_up(next)
+
+  defp step_feedback("skip", step, next),
+    do: "#{Skills.skill_name(step.skill_id)} skipped." <> next_up(next)
+
+  defp step_feedback("reopen", step, _next),
+    do: "#{Skills.skill_name(step.skill_id)} is back on your path."
+
+  defp next_up(nil), do: " That was the last step."
+  defp next_up(step), do: " Next up: #{Skills.skill_name(step.skill_id)}."
+
   defp step_action("log_session", profile, step), do: Planning.log_session(profile, step)
   defp step_action("complete", profile, step), do: Planning.complete_step(profile, step)
   defp step_action("skip", profile, step), do: Planning.skip_step(profile, step)
@@ -224,16 +271,18 @@ defmodule LevelupWeb.ProfileLive.Show do
 
   @impl true
   def handle_async(:review, {:ok, {:ok, %Review{} = review}}, socket),
-    do: {:noreply, socket |> assign(review: review, review_reason: nil) |> reload()}
+    do:
+      {:noreply,
+       socket |> assign(review: review, review_reason: nil, reviewing?: false) |> reload()}
 
   def handle_async(:review, {:ok, {:fallback, %Review{} = review, reason}}, socket),
-    do: {:noreply, assign(socket, review: review, review_reason: reason)}
+    do: {:noreply, assign(socket, review: review, review_reason: reason, reviewing?: false)}
 
   def handle_async(:review, {:ok, {:error, :no_goal}}, socket),
-    do: {:noreply, put_flash(socket, :error, "Pick a goal first.")}
+    do: {:noreply, socket |> assign(reviewing?: false) |> put_flash(:error, "Pick a goal first.")}
 
   def handle_async(:review, {:exit, reason}, socket),
-    do: {:noreply, assign(socket, review_reason: {:crashed, reason})}
+    do: {:noreply, assign(socket, review_reason: {:crashed, reason}, reviewing?: false)}
 
   def handle_async({:challenge, id}, {:ok, result}, socket) do
     {answer, reason} =
@@ -317,6 +366,12 @@ defmodule LevelupWeb.ProfileLive.Show do
   ## Render
 
   @impl true
+  def render(%{loading?: true} = assigns) do
+    ~H"""
+    <.profile_skeleton />
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <div class="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -349,6 +404,7 @@ defmodule LevelupWeb.ProfileLive.Show do
           <button
             type="button"
             phx-click="log_session"
+            phx-disable-with="Logging…"
             phx-value-step={@next_step.id}
             class={["mt-3", action_class(:primary)]}
           >
@@ -419,6 +475,7 @@ defmodule LevelupWeb.ProfileLive.Show do
             :if={@llm.breaker != :closed}
             type="button"
             phx-click="reset_llm"
+            phx-disable-with="Retrying…"
             class={action_class(:quiet)}
           >
             Retry the advisor now
@@ -427,7 +484,26 @@ defmodule LevelupWeb.ProfileLive.Show do
       </aside>
 
       <div class="space-y-12">
-        <section id="gap" aria-labelledby="gap-title">
+        <nav
+          aria-label="Sections"
+          class="sticky top-0 z-10 -mx-2 -mb-6 flex gap-1 overflow-x-auto bg-paper/95 px-2 py-2 text-sm backdrop-blur"
+        >
+          <a
+            :for={
+              {id, label} <- [
+                {"gap", "Skills you need"},
+                {"path", "Your path"},
+                {"ask", "Question the order"},
+                {"history", "History"}
+              ]
+            }
+            href={"##{id}"}
+            class="whitespace-nowrap rounded-full px-3 py-1 font-semibold text-slate hover:bg-slate-soft hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-marker"
+          >
+            {label}
+          </a>
+        </nav>
+        <section id="gap" aria-labelledby="gap-title" class="scroll-mt-14">
           <h2 id="gap-title" class="font-display text-2xl font-bold">Skills you need</h2>
           <%= if @gap do %>
             <p class="mt-1 text-slate">
@@ -448,6 +524,7 @@ defmodule LevelupWeb.ProfileLive.Show do
                 :for={id <- @gap.removed}
                 type="button"
                 phx-click="gap_restore"
+                phx-disable-with="Putting back…"
                 phx-value-skill={id}
                 class="ml-2 rounded-md border border-rule px-2 py-0.5 hover:bg-slate-soft"
               >
@@ -462,14 +539,16 @@ defmodule LevelupWeb.ProfileLive.Show do
                   <option :for={{name, id} <- @add_options} value={id}>{name}</option>
                 </select>
               </label>
-              <button type="submit" class={action_class(:quiet)}>Add</button>
+              <button type="submit" class={action_class(:quiet)} phx-disable-with="Adding…">
+                Add
+              </button>
             </form>
           <% else %>
             <p class="mt-2 text-slate">Choose a goal to see which skills you're missing.</p>
           <% end %>
         </section>
 
-        <section id="path" aria-labelledby="path-title">
+        <section id="path" aria-labelledby="path-title" class="scroll-mt-14">
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="path-title" class="font-display text-2xl font-bold">Your path</h2>
@@ -481,15 +560,33 @@ defmodule LevelupWeb.ProfileLive.Show do
               :if={@steps != []}
               type="button"
               phx-click="review"
-              phx-disable-with="Reviewing…"
-              class={action_class(:primary)}
+              disabled={@reviewing?}
+              aria-busy={to_string(@reviewing?)}
+              class={[
+                "inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-80",
+                action_class(:primary)
+              ]}
               id="review-button"
             >
-              Ask the advisor to review
+              <.spinner :if={@reviewing?} />
+              {if @reviewing?, do: "Reviewing…", else: "Ask the advisor to review"}
             </button>
           </div>
 
-          <div :if={@review} id="review" class="mt-4 rounded-xl border border-moss bg-moss-soft p-4">
+          <div
+            :if={@reviewing?}
+            id="review-pending"
+            class="mt-4 space-y-3 rounded-xl border border-moss bg-moss-soft p-4"
+          >
+            <p class="text-sm font-semibold">The advisor is reading your path…</p>
+            <.text_skeleton lines={3} on_tint />
+          </div>
+
+          <div
+            :if={@review && !@reviewing?}
+            id="review"
+            class="mt-4 rounded-xl border border-moss bg-moss-soft p-4"
+          >
             <p class="text-sm font-semibold">
               {if @review.source == :llm, do: "Advisor review", else: "Built-in review"}
             </p>
@@ -513,7 +610,7 @@ defmodule LevelupWeb.ProfileLive.Show do
           </p>
         </section>
 
-        <section id="ask" aria-labelledby="ask-title">
+        <section id="ask" aria-labelledby="ask-title" class="scroll-mt-14">
           <h2 id="ask-title" class="font-display text-2xl font-bold">Question the order</h2>
           <p class="mt-1 text-slate">
             Ask why one skill comes before another. The advisor can suggest a new order; Levelup only
@@ -526,7 +623,10 @@ defmodule LevelupWeb.ProfileLive.Show do
               class="rounded-xl border border-rule bg-white p-4"
             >
               <p class="font-semibold">{entry.question}</p>
-              <p :if={!entry.answer} class="mt-2 text-slate">Thinking…</p>
+              <div :if={!entry.answer} class="mt-3" id={"ask-#{entry.id}-pending"}>
+                <p class="sr-only">The advisor is answering…</p>
+                <.text_skeleton lines={2} />
+              </div>
               <div :if={entry.answer} class="mt-2 space-y-2">
                 <p>{entry.answer.text}</p>
                 <p :if={entry.reason} class="text-sm text-alert">
@@ -537,6 +637,7 @@ defmodule LevelupWeb.ProfileLive.Show do
                   type="button"
                   phx-click="apply_order"
                   phx-value-entry={entry.id}
+                  phx-disable-with="Applying…"
                   class={action_class(:primary)}
                 >
                   Apply this order
@@ -553,21 +654,39 @@ defmodule LevelupWeb.ProfileLive.Show do
               </div>
             </li>
           </ul>
-          <form phx-submit="ask" class="mt-4 flex gap-2" id="ask-form">
+          <.form for={@ask_form} phx-submit="ask" class="mt-4 flex gap-2" id="ask-form">
             <label for="question" class="sr-only">Your question</label>
             <input
               id="question"
               name="question"
               type="text"
+              value={@ask_form[:question].value}
               autocomplete="off"
               placeholder="Why do I learn Python before RAG?"
-              class="min-w-0 flex-1 rounded-md border-rule"
+              class="min-w-0 flex-1 rounded-md border-rule bg-white"
             />
-            <button type="submit" class={action_class(:primary)}>Ask</button>
-          </form>
+            <button type="submit" class={action_class(:primary)} phx-disable-with="Asking…">
+              Ask
+            </button>
+          </.form>
+          <div
+            :if={(suggestions = suggested_questions(@steps)) != []}
+            class="mt-3 flex flex-wrap items-center gap-2"
+          >
+            <span class="text-sm text-slate">Try:</span>
+            <button
+              :for={question <- suggestions}
+              type="button"
+              phx-click="ask"
+              phx-value-question={question}
+              class="rounded-full border border-rule bg-white px-3 py-1 text-sm hover:bg-slate-soft phx-click-loading:opacity-60"
+            >
+              {question}
+            </button>
+          </div>
         </section>
 
-        <section id="history" aria-labelledby="history-title">
+        <section id="history" aria-labelledby="history-title" class="scroll-mt-14">
           <h2 id="history-title" class="font-display text-2xl font-bold">How your path changed</h2>
           <ul class="mt-2 divide-y divide-rule">
             <.revision_item :for={revision <- @revisions} revision={revision} />
@@ -576,6 +695,16 @@ defmodule LevelupWeb.ProfileLive.Show do
       </div>
     </div>
     """
+  end
+
+  # Two one-click questions from the start of the path: why the first step
+  # comes first, and why the second comes before the third.
+  defp suggested_questions(steps) do
+    case steps |> Enum.filter(&Step.open?/1) |> Enum.map(&skill(&1.skill_id)) do
+      [first, second, third | _] -> ["Why is #{first} first?", "Why #{second} before #{third}?"]
+      [first, second] -> ["Why #{first} before #{second}?"]
+      _ -> []
+    end
   end
 
   defp tries(0), do: "not sent"

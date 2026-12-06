@@ -159,7 +159,7 @@ Each decision has an ID; commits that carry it out end with a `Decision: Dn` tra
 - **Why:** the demo becomes one continuous flow without page jumps; a slow or failing model never freezes the page; viewers see the breaker, retries and fallbacks happen. Trade-off: a long page; the rail keeps the essentials in view.
 - **Agent's role:** I asked for a UI that doesn't look like a generic admin panel. The agent wrote a design plan first (palette, type, the session-tick idea), then screenshotted the running app with a headless browser and fixed what it saw: skill names lowercased by `String.capitalize/1`, a squashed status dot, plural grammar, a one-column gap list.
 - **Commits:** `85c3f46`
-- **Looking back:** Same. With more time: a compact mobile layout for the path and keyboard shortcuts for logging sessions.
+- **Looking back:** Same, refined later: data now loads once the live socket connects, so the first render shows skeleton cards instead of querying twice (chosen over `assign_async` per section, which would split one consistent page into independently loading parts); every action button shows a loading label.
 
 ### D13. Prove it runs on macOS, Linux and Windows
 

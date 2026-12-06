@@ -3,21 +3,26 @@ defmodule LevelupWeb.HomeLive do
 
   use LevelupWeb, :live_view
 
-  import LevelupWeb.PathComponents, only: [progress_meter: 1]
+  import LevelupWeb.PathComponents, only: [progress_meter: 1, skeleton: 1]
 
   alias Levelup.{Planning, Profiles}
 
   @impl true
   def mount(_params, _session, socket) do
-    profiles =
-      Enum.map(Profiles.list_profiles(), fn profile ->
-        steps = Planning.list_steps(profile)
-        goal = with {:ok, goal} <- Profiles.goal(profile), do: goal.name
+    # Data loads once the live connection is up; the HTTP render shows skeletons.
+    loading? = not connected?(socket)
+    profiles = if loading?, do: [], else: list_profiles()
 
-        %{profile: profile, goal: goal, progress: Planning.progress(steps, profile.daily_minutes)}
-      end)
+    {:ok, assign(socket, page_title: "Profiles", loading?: loading?, profiles: profiles)}
+  end
 
-    {:ok, assign(socket, page_title: "Profiles", profiles: profiles)}
+  defp list_profiles do
+    Enum.map(Profiles.list_profiles(), fn profile ->
+      steps = Planning.list_steps(profile)
+      goal = with {:ok, goal} <- Profiles.goal(profile), do: goal.name
+
+      %{profile: profile, goal: goal, progress: Planning.progress(steps, profile.daily_minutes)}
+    end)
   end
 
   @impl true
@@ -38,6 +43,18 @@ defmodule LevelupWeb.HomeLive do
       >
         Create a profile
       </.link>
+    </section>
+
+    <section :if={@loading?} class="mt-12" aria-busy="true" id="profiles-skeleton">
+      <.skeleton class="h-7 w-40" />
+      <ul class="mt-4 grid gap-4 sm:grid-cols-2">
+        <li :for={_ <- 1..2} class="space-y-3 rounded-xl border border-rule bg-white p-5">
+          <.skeleton class="h-5 w-2/3" />
+          <.skeleton class="h-3 w-1/3" />
+          <.skeleton class="h-9 w-1/4" />
+          <.skeleton class="h-2 w-full" />
+        </li>
+      </ul>
     </section>
 
     <section :if={@profiles != []} class="mt-12">

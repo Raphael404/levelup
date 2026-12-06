@@ -25,6 +25,41 @@ defmodule LevelupWeb.ProfileLiveTest do
     :ok
   end
 
+  describe "loading states" do
+    test "the first HTTP render shows skeletons, the live render shows data", %{conn: conn} do
+      profile = profile_fixture()
+
+      assert conn |> get(~p"/") |> html_response(200) =~ ~s(id="profiles-skeleton")
+
+      assert conn |> get(~p"/profiles/#{profile}") |> html_response(200) =~
+               ~s(id="profile-skeleton")
+
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      refute has_element?(view, "#profile-skeleton")
+      assert has_element?(view, "#gap-75")
+    end
+
+    test "the review button shows progress until the advisor answers", %{conn: conn} do
+      profile = profile_fixture()
+
+      stub(Levelup.LLM.Mock, :complete, fn _, _ ->
+        Process.sleep(150)
+        {:error, {:http, 503}}
+      end)
+
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      html = view |> element("#review-button") |> render_click()
+
+      assert html =~ "Reviewing…"
+      assert has_element?(view, "#review-button[disabled]")
+      assert has_element?(view, "#review-pending")
+
+      assert render_async(view, @async_timeout) =~ "Built-in review"
+      refute has_element?(view, "#review-pending")
+      refute has_element?(view, "#review-button[disabled]")
+    end
+  end
+
   describe "home" do
     test "lists profiles with progress", %{conn: conn} do
       profile = profile_fixture()
@@ -84,14 +119,44 @@ defmodule LevelupWeb.ProfileLiveTest do
       assert has_element?(view, "#history", "First path")
     end
 
-    test "logging a session moves progress", %{conn: conn, profile: profile} do
+    test "logging a session moves progress and says so", %{conn: conn, profile: profile} do
       {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
       [step | _] = Planning.list_steps(profile)
 
-      view |> element("#step-#{step.id} button", "Log a session") |> render_click()
+      html = view |> element("#step-#{step.id} button", "Log a session") |> render_click()
 
       assert Planning.get_step!(profile, step.id).sessions_done == 1
       assert has_element?(view, "#next-step", "Session 2")
+      assert html =~ "Session logged: Python, 1 of"
+    end
+
+    test "a finished step collapses and names what comes next", %{conn: conn, profile: profile} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      [step, next | _] = Planning.list_steps(profile)
+      assert has_element?(view, "#step-#{step.id}", "Try:")
+
+      html = view |> element("#step-#{step.id} button", "Mark done") |> render_click()
+
+      refute has_element?(view, "#step-#{step.id}", "Try:")
+      assert has_element?(view, "#step-#{step.id} button", "Reopen")
+      assert html =~ "Next up: #{Levelup.Skills.skill_name(next.skill_id)}"
+    end
+
+    test "suggested questions ask in one click and the box clears", %{
+      conn: conn,
+      profile: profile
+    } do
+      stub(Levelup.LLM.Mock, :complete, fn _, _ -> {:error, {:http, 503}} end)
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      view |> element("button", "Why is Python first?") |> render_click()
+      assert has_element?(view, "li", "Why is Python first?")
+
+      view |> form("#ask-form", question: "Why RAG last?") |> render_submit()
+      assert has_element?(view, "li", "Why RAG last?")
+      assert has_element?(view, ~s(#question[value=""]))
+
+      render_async(view, @async_timeout)
     end
 
     test "removing a skill from the gap updates the path and history", %{
