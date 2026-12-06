@@ -10,6 +10,6 @@ account IDs are redacted.
   sed -E -i 's#(C:\\\\Users\\\\|/Users/|/home/)[^"/\\\\]+#\1<user>#g; s#[[:alnum:]._%+-]+@[[:alnum:].-]+\.[a-z]{2,}#<email>#g' *.jsonl
   ```
 
-- The first build (rules, plan, scaffold, core, advisor, UI) was done with Claude as a
-  cloud coding agent in a claude.ai session; see the commit history and `tasks/` for
-  what was planned and done in each step.
+- [`claude-ai-build-session.md`](claude-ai-build-session.md): the claude.ai session the
+  whole build ran in, as an index of prompts, actions and corrections, with a link to
+  the full chat. The commit history and `tasks/` show each step in detail.
