@@ -370,7 +370,9 @@ defmodule LevelupWeb.ProfileLive.Show do
                     do: "Answered",
                     else: String.capitalize(LLM.describe(call.result))}
                 </span>
-                <span class="shrink-0 text-slate">{tries(call.attempts)}, {call.ms} ms</span>
+                <span class="shrink-0 text-slate">
+                  {tries(call.attempts)}{if call.attempts > 0, do: ", #{call.ms} ms"}
+                </span>
               </li>
             </ul>
           </div>
@@ -537,6 +539,7 @@ defmodule LevelupWeb.ProfileLive.Show do
     """
   end
 
+  defp tries(0), do: "not sent"
   defp tries(1), do: "1 try"
   defp tries(n), do: "#{n} tries"
 
