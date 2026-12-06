@@ -29,7 +29,7 @@ defmodule Levelup.LLM.AnthropicTest do
 
   test "sends a Messages API request and joins the text blocks" do
     Req.Test.stub(Anthropic, fn conn ->
-      assert ["test-key"] = Plug.Conn.get_req_header(conn, "x-api-key")
+      assert ["Bearer test-key"] = Plug.Conn.get_req_header(conn, "authorization")
       {:ok, body, conn} = Plug.Conn.read_body(conn)
 
       assert %{"system" => "Be brief.", "max_tokens" => 50, "messages" => [%{"role" => "user"}]} =
