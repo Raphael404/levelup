@@ -31,6 +31,9 @@ let liveSocket = new LiveSocket("/live", Socket, {
 // Show progress bar on live navigation and form submits
 topbar.config({barColors: {0: "#29d"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
+// LiveView never overwrites the input that has focus, so a sent question is
+// cleared here; the server resets its form state too.
+window.addEventListener("levelup:clear", event => { event.target.value = "" })
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
 // connect if there are any LiveViews on the page
