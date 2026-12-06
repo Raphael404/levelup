@@ -9,6 +9,8 @@
 
 - [x] README: what, stack, run locally (Windows/macOS/Linux), env vars, tests
 - [x] decision log: fill commits and "looking back", remove template example
-- [ ] export and redact Claude Code session logs into `.worklog/sessions/` (folder and instructions ready)
+- [x] session log of the claude.ai build session in `.worklog/sessions/` (prompt index, secrets left out)
+- [x] `mix.lock` committed (resolved by a one-off CI job)
+- [ ] add the chat's share link to the session log
 - [ ] record ≤3 min demo following `plans/roadmap.md`
 - [ ] submission form
