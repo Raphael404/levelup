@@ -164,6 +164,18 @@ Each decision has an ID; commits that carry it out end with a `Decision: Dn` tra
 - **Commits:** `85c3f46`
 - **Looking back:** Same. With more time: a compact mobile layout for the path and keyboard shortcuts for logging sessions.
 
+### D13. Prove it runs on macOS, Linux and Windows
+
+- **When:** day 3
+- **Area:** tooling
+- **Context:** judges run the service on their own machines, and I want it to work on all three systems without guesswork.
+- **Options considered:** document the steps only; add start scripts per OS; a Docker image; CI that tests every OS.
+- **Choice:** all of them: `run.sh` / `run.cmd`, a Docker release image with `docker compose up`, and a GitHub Actions matrix running `mix precommit` on Ubuntu, macOS and Windows plus a Docker build-and-start job. `.gitattributes` keeps LF so the format check passes on Windows.
+- **Why:** a green matrix is evidence, not a promise. Docker covers machines without Elixir. Trade-off: macOS CI uses Homebrew's latest Elixir rather than a pinned version.
+- **Agent's role:** I asked for the app to run on all three. Testing the release, the agent found two real bugs: production bound to IPv6 (`:eafnosupport` in containers), and seeding in one `eval` with migrations crashed. It fixed both before adding the scripts.
+- **Commits:** see `git log --grep="Decision: D13"`
+- **Looking back:** Same.
+
 ## Anything else
 
 **How it was built.** The rules, plan and first full build were done with Claude as a cloud

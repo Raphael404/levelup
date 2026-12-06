@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: mix precommit (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Elixir and Erlang (Linux, Windows)
+        if: runner.os != 'macOS'
+        uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27"
+          elixir-version: "1.17"
+
+      - name: Set up Elixir and Erlang (macOS)
+        if: runner.os == 'macOS'
+        run: brew install elixir
+
+      - name: Install Hex and Rebar
+        run: |
+          mix local.hex --force
+          mix local.rebar --force
+
+      - name: Dependencies
+        run: mix deps.get
+
+      - name: Format, compile, credo and tests
+        run: mix precommit
+
+      - name: Build assets
+        env:
+          MIX_ENV: dev
+        run: |
+          mix assets.setup
+          mix assets.build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t levelup .
+      - name: Start and check the home page
+        run: |
+          docker run -d --name levelup -p 4000:4000 levelup
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:4000/ > /dev/null; then echo "up"; exit 0; fi
+            sleep 2
+          done
+          docker logs levelup
+          exit 1

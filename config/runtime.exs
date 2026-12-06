@@ -59,13 +59,17 @@ if config_env() == :prod do
   port = String.to_integer(System.get_env("PORT") || "4000")
 
   config :levelup, LevelupWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    # Behind a TLS proxy the defaults are right; the Docker setup serves plain
+    # HTTP on localhost and sets PHX_URL_SCHEME=http, PHX_URL_PORT=4000.
+    url: [
+      host: host,
+      port: String.to_integer(System.get_env("PHX_URL_PORT") || "443"),
+      scheme: System.get_env("PHX_URL_SCHEME") || "https"
+    ],
     http: [
-      # Enable IPv6 and bind on all interfaces.
-      # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
-      # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
-      # for details about using IPv6 vs IPv4 and loopback vs public addresses.
-      ip: {0, 0, 0, 0, 0, 0, 0, 0},
+      # Bind on all IPv4 interfaces. IPv6 ({0, 0, 0, 0, 0, 0, 0, 0}) fails with
+      # :eafnosupport in containers and hosts without IPv6.
+      ip: {0, 0, 0, 0},
       port: port
     ],
     secret_key_base: secret_key_base

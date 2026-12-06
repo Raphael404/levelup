@@ -1,0 +1,9 @@
+_build/
+deps/
+.git/
+.elixir_ls/
+*.db
+*.db-*
+priv/static/assets/
+.env
+.env.*

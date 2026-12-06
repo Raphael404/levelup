@@ -1,0 +1,9 @@
+#!/bin/sh
+# Starts the release: generates a session secret if none is given (nothing is
+# stored), migrates and seeds the database, then serves on $PORT (4000).
+set -eu
+cd -P -- "$(dirname -- "$0")"
+export SECRET_KEY_BASE="${SECRET_KEY_BASE:-$(head -c 48 /dev/urandom | base64 | tr -d '\n')}"
+./levelup eval "Levelup.Release.migrate()"
+./levelup eval "Levelup.Release.seed()"
+PHX_SERVER=true exec ./levelup start
