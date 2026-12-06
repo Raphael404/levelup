@@ -52,6 +52,10 @@ $env:ANTHROPIC_API_KEY = "sk-ant-..."
 
 Optional: `LEVELUP_LLM_MODEL` (default `claude-haiku-5-5`). See `.env.example`.
 
+On Windows, SQLite comes as a precompiled library, so no C compiler is needed. If
+your machine can't use it, `mix setup` tries to compile it and needs the Microsoft
+C++ Build Tools; WSL 2 also works.
+
 ## Tests and checks
 
 ```bash
