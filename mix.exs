@@ -9,7 +9,24 @@ defmodule Levelup.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
-      deps: deps()
+      deps: deps(),
+      test_coverage: [
+        summary: [threshold: 85],
+        # Generated Phoenix boilerplate and release tooling.
+        ignore_modules: [
+          LevelupWeb.CoreComponents,
+          LevelupWeb.Layouts,
+          LevelupWeb.Telemetry,
+          LevelupWeb.Router,
+          LevelupWeb.Endpoint,
+          LevelupWeb.ErrorHTML,
+          LevelupWeb.ErrorJSON,
+          Levelup.Repo,
+          Levelup.Application,
+          Levelup.Release,
+          Levelup.LLM.Request
+        ]
+      ]
     ]
   end
 
