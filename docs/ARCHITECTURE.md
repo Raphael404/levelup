@@ -81,7 +81,7 @@ Levelup.Supervisor (one_for_one)
 ├── LevelupWeb.Telemetry
 ├── Levelup.Repo
 ├── Phoenix.PubSub
-├── Levelup.Skills.Loader        (loads graph + goals into :persistent_term, then :ignore)
+├── Levelup.Skills.Catalog       (loads graph + goals into :persistent_term, then :ignore)
 ├── Task.Supervisor (Levelup.LLM.TaskSupervisor)
 ├── Levelup.LLM.Gateway          (GenServer: breaker state + fault mode)
 └── LevelupWeb.Endpoint

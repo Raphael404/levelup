@@ -4,32 +4,8 @@ Record the decisions that shaped your solution, and why you made them. Pick real
 
 Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
 
-## Linking decisions to your git history
-
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
-
-   ```
-   Add retry wrapper for outbound HTTP calls
-
-   Decision: D4
-   ```
-
-   A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit:
-
-```
-git log --grep="Decision: D4" --oneline
-git log --oneline -- .worklog/README.md
-```
-
-The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+Each decision has an ID; commits that carry it out end with a `Decision: Dn` trailer
+(`git log --grep="Decision: D4" --oneline`).
 
 ## About your build
 
@@ -53,8 +29,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Elixir + Phoenix LiveView.
 - **Why:** OTP gives failure handling as a language feature (supervised tasks, timeouts, processes that crash alone), which is exactly what the LLM part is judged on. LiveView gives an interactive UI in the same language, so the whole app is one idiomatic codebase. Phoenix generators give a conventional layout from the first commit. Trade-off: a functional, process-based way of thinking that is new to me; Rust would have been "far" too but slower to iterate in five days.
 - **Agent's role:** I asked the agent to compare both against the scoring rules; it recommended Elixir. I agreed and chose to make failure handling the centre of the demo.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `1019761`, `3a4c776`
+- **Looking back:** Same choice. Supervised tasks and `start_async` made the failure handling short and readable.
 
 ### D2. Agent rules in AGENTS.md, plans in tasks/, Claude Code config in the repo
 
@@ -65,8 +41,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the second. `AGENTS.md` holds the rules, `CLAUDE.md` imports it, and each unit of work is a task file in `tasks/` that names its branch and decisions.
 - **Why:** rules stay readable by any agent; the `elixir-idioms` skill and `elixir-reviewer` subagent push the agent away from TypeScript habits, which is what "idiomatic" scoring needs; task files make the plan visible in git history. Trade-off: more files to keep in sync.
 - **Agent's role:** I asked for rules on branches, commits, architecture and patterns, and a tasks folder for plans. The agent drafted them; I asked for the tasks folder and Claude Code conventions.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `1019761`
+- **Looking back:** Same. The idioms skill and reviewer agent caught TypeScript habits early; I'd add a pre-commit hook running `mix precommit` too.
 
 ### D3. SQLite through Ecto, no hard-coded secrets even in dev
 
@@ -77,8 +53,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** SQLite via Ecto. Dev/test `secret_key_base` comes from `SECRET_KEY_BASE` or is generated at boot, instead of the generated literal.
 - **Why:** `mix setup && mix phx.server` works with no database server to install, on Windows too. Ecto keeps the code idiomatic (schemas, changesets, migrations) and would move to Postgres by changing the adapter. Trade-off: no concurrent writers at scale, which a single-user learning tool doesn't need.
 - **Agent's role:** the agent generated the app with `mix phx.new --database sqlite3`, removed `dns_cluster`, added `credo`, `mox`, `req` and a `mix precommit` alias. I asked it to remove the generated secret literals.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `3a4c776`
+- **Looking back:** Same. Zero-setup local runs matter more here than Postgres features.
 
 ### D4. Read parent links as prerequisites; keep the graph in :persistent_term
 
@@ -89,8 +65,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** parent = prerequisite (a parent is required at least at beginner level). Roles and projects are curated in `priv/data/goals.json` using only ids from the graph. The graph and goals load once at boot into `:persistent_term` through a child that returns `:ignore`.
 - **Why:** the organisers' graph stays the single source of truth, which the brief asks for ("starting from the skill graph"). `:persistent_term` gives free concurrent reads for data that never changes, without a process to bottleneck on. A bad data file fails the boot instead of a request. Trade-off: some parent links are categories rather than true prerequisites (Jest under JavaScript), which only means a few extra beginner steps.
 - **Agent's role:** I asked for a pure graph module with defensive handling of bad data; the agent added cycle cutting and dangling-parent handling. I asked it to replace an `acc ++ [x]` accumulation with prepend-and-reverse.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `6fb2532`
+- **Looking back:** Mostly. Some parents are categories (Jest under JavaScript); with more time I'd add an optional prerequisite override file.
 
 ### D5. Store the goal as a reference and edit skills as one nested form
 
@@ -101,8 +77,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a reference for curated and stack goals, an embedded `custom_targets` list for free-text goals only; skills edited through `cast_assoc` in one form; gap adjustments as their own table with an upsert.
 - **Why:** curated goals can improve without migrating data; validation stays in changesets (skill ids checked against the graph, duplicate skills caught before the unique index). `cast_assoc` with drop/sort params is the Phoenix 1.7 way to edit has-many rows in a LiveView form. Trade-off: a goal removed from `goals.json` would leave dangling references; `Profiles.goal/1` returns `:error` and the UI asks to pick a new goal.
 - **Agent's role:** the agent proposed copying goals onto the profile; I preferred references so the catalog stays the source of truth. I asked it to pull the repeated skill-id validation into one helper, and credo's nesting warning made it split out `known_skill_ref?/1`.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `bdb4c1e`
+- **Looking back:** Same. References kept the catalog editable without migrations.
 
 ### D6. Gap analysis as explainable rules, with implied knowledge and sibling transfer
 
@@ -113,8 +89,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a pure `Gap.analyse/4` with six rules: targets at their level, ancestors as beginner prerequisites, fluency in a child implies its ancestors, level comparison (`:level_up`), transfer from a known sibling, user add/remove. Every item carries a reason, target and current level, and which skill needs it.
 - **Why:** deterministic and testable (one test per rule), works with no LLM, and the reasons make the UI explain itself. Transfer (React.js → Vue.js) is the "skip what you know" idea done honestly: it shortens a step instead of pretending it's free. Trade-off: siblings are a rough signal of similarity; the advisor can refine it.
 - **Agent's role:** I set the rules; the agent wrote them as a reduce over an ordered requirement list and initially computed the requirements twice. I had it use `Enum.split_with/2` instead.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `2a6de71`
+- **Looking back:** Same. Sibling transfer is a rough signal; I'd let the advisor confirm or reject each transfer.
 
 ### D7. Order the path by "effective priority" instead of a plain topological sort
 
@@ -125,8 +101,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the effective-priority sort in `Path.order/3`, plus `Path.violations/2` to explain a rejected order, and `Path.diff/2` (a Myers diff over shared ids) to say what moved.
 - **Why:** one `Enum.sort_by/2` with a proof in the moduledoc, instead of a queue implementation; prerequisites slide up to just before the first skill that needs them, so a preferred order is followed as closely as is valid. A property-style test shuffles the preference 30 times and checks there are never violations. Trade-off: ancestors are recomputed per skill, fine for paths of tens of steps.
 - **Agent's role:** I asked for Kahn's algorithm; while writing the path the agent noticed the forest shape makes the simpler sort correct and wrote down why. I kept it, and asked for the shuffle test to back the claim. Its first `diff/2` marked every shifted skill as moved; I asked for a diff that only reports the skill that actually moved.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `4fbd998`
+- **Looking back:** Same. The sort plus the shuffle test was simpler than a queue and easier to trust.
 
 ### D8. Sessions, history and revisions: progress survives any change to the path
 
@@ -137,8 +113,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** steps are split into sessions of the daily time budget (`log_session` completes a step on its last session). `replan/3` runs in one `Ecto.Multi`: finished steps stay as history, surviving open steps keep their progress, removed ones go, and a `Revision` stores added/removed/moved with a reason. Progress assumes one session a day, so a missed day moves the finish date instead of piling up work. Changes are broadcast over PubSub.
 - **Why:** nothing the learner did is ever lost, and every change explains itself, which is what the demo needs to show. Trade-off: done steps for skills no longer in the goal stay visible as history; I think that's right for a learning log.
 - **Agent's role:** I described the behaviour; the agent built the multi from reduces over the three step groups. Tests cover each replan rule and the missed-day maths.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `4fbd998`
+- **Looking back:** Same. I'd add per-session notes so the history shows what was learned, not only when.
 
 ### D9. One LLM gateway: supervised tasks, retries, circuit breaker, fault injection
 
@@ -149,8 +125,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `Levelup.LLM` behaviour (Anthropic provider via Req, Mox mock in tests) behind `Levelup.LLM.Gateway`. The GenServer owns breaker state, fault switch and a recent-calls log; each call runs in `Task.Supervisor.async_nolink` + `Task.yield/2` with a timeout, transient errors are retried with backoff, 3 failures open the breaker for 30 s, then one probe is allowed. Status changes go out over PubSub; every call emits telemetry.
 - **Why:** this is what OTP is for: a hung request is killed, a crash stays in its task, and no caller waits on another. Req retries are off so the gateway sees every failure. Fault injection goes through the same code path as real failures, so the demo shows the real behaviour and tests cover it. Trade-off: breaker state is per node, fine for a single-node app.
 - **Agent's role:** I asked for "timeouts, retries and a circuit breaker the OTP way". The agent first logged every non-success as a warning, including a missing key; I had it log only real failures. I asked for the fault switch so the demo can show outages on demand.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `efac2cb`, `530635e`
+- **Looking back:** Same. Next step would be per-feature timeouts (goal mapping is cheaper than a full review).
 
 ### D10. The app works without an API key
 
@@ -161,8 +137,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the key is read from the environment at runtime only. Without it the provider answers `{:error, :no_api_key}`, which the breaker ignores, and the advisor falls back. `.env.example` documents the variables; `.env` is git-ignored and denied to the agent.
 - **Why:** every core capability works with zero setup, and the LLM is clearly an enhancement on top. Trade-off: the most impressive part of the demo needs a key, so the video is recorded with one.
 - **Agent's role:** agreed with the agent's proposal; I added the permission rule that stops the agent reading `.env`.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `efac2cb`
+- **Looking back:** Same.
 
 ### D11. Advisor answers are validated contracts, and every feature has a fallback
 
@@ -173,8 +149,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** three features (path review with per-step focus, exercise and skip hints; "why this order?" with an optional reorder; free-text goal → skills). Each prompt states the exact JSON shape; `Advisor.Output` extracts and casts it; unknown skill ids are dropped; a reorder is only offered if it has exactly the path's steps and `Path.violations/2` finds nothing, otherwise it is rejected with the reason. Functions return `{:ok, result}` or `{:fallback, result, reason}`, never a bare error.
 - **Why:** the model adds what rules can't (tailored focus and exercises, arguing about order), but it can't break the path: prerequisites and the skill list stay the engine's job. Fallbacks are built from the same graph, so they are less personal but never wrong. Trade-off: some prompt tokens spent on the catalog for goal mapping.
 - **Agent's role:** I asked for "an agent that argues about the order but can't break prerequisites". A test caught the keyword fallback matching "AI" inside "LangChain"; the agent switched to word-boundary matching. I asked it to replace a test that could silently skip with one that always runs.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `a90f15a`
+- **Looking back:** Same. I'd add streaming for the review so long answers appear progressively.
 
 ### D12. One profile page in demo order, with the outage switch on screen
 
@@ -185,9 +161,28 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one `ProfileLive.Show` page with a sticky side rail (goal, progress, next session, advisor status). LLM calls run in `start_async/3`; the page subscribes to path changes and gateway status over PubSub, so the "Simulate an LLM outage" select changes the banner live. Visual identity: a topographic-map palette and "session ticks", one mark per session, as the one memorable element.
 - **Why:** the demo becomes one continuous flow without page jumps; a slow or failing model never freezes the page; viewers see the breaker, retries and fallbacks happen. Trade-off: a long page; the rail keeps the essentials in view.
 - **Agent's role:** I asked for a UI that doesn't look like a generic admin panel. The agent wrote a design plan first (palette, type, the session-tick idea), then screenshotted the running app with a headless browser and fixed what it saw: skill names lowercased by `String.capitalize/1`, a squashed status dot, plural grammar, a one-column gap list.
-- **Commits:** pending
-- **Looking back:** -
+- **Commits:** `85c3f46`
+- **Looking back:** Same. With more time: a compact mobile layout for the path and keyboard shortcuts for logging sessions.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+**How it was built.** The rules, plan and first full build were done with Claude as a cloud
+coding agent in one long session on day 3 (after kick-off), working branch by branch with
+`--no-ff` merges, so commit times cluster on that day. Later changes were made in Claude Code
+with the repo's own `.claude/` setup. Each task file in `tasks/` shows the plan before the code.
+
+**Extensions** (beyond the five core capabilities):
+
+- Free-text goals mapped to graph skills by the advisor, with a keyword fallback
+- "Skip what you know": transfer from a known sibling skill halves a step, and fluency in a
+  child skill implies its parents
+- Daily time budget: steps cut into sessions; a missed day moves the finish date instead of
+  piling up work
+- Path revision history with added / removed / moved skills and the reason
+- "Question the order": the advisor can propose a reorder, applied only if it keeps prerequisites
+- LLM outage simulator (timeout, HTTP 503, malformed output) wired through the real failure path
+- Live updates across tabs (PubSub) and Markdown export of the path
+
+**Known limitations.** Single user, no accounts. The breaker state is per node. Goal templates
+are hand-curated in `priv/data/goals.json`. Estimates are rules of thumb (hours per level), not
+measured.
