@@ -33,6 +33,7 @@ tasks/
 | 007 | [LLM gateway](007-llm-gateway.md) | agent feature | done |
 | 008 | [Advisor](008-advisor.md) | agent feature | done |
 | 009 | [UI](009-ui.md) | all | done |
-| 010 | [Docs and submission](010-submission.md) | submission | todo |
+| 010 | [Docs and submission](010-submission.md) | submission | in progress |
+| 011 | [Loading states and UX polish](011-loading-and-ux.md) | interface | done |
 
 The full plan is in [plans/roadmap.md](plans/roadmap.md).

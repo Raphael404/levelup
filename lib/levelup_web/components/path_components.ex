@@ -20,6 +20,108 @@ defmodule LevelupWeb.PathComponents do
   @doc "Lower-case level label."
   def level(level), do: level |> Level.label() |> String.downcase()
 
+  ## Loading placeholders
+
+  attr :class, :any, default: nil
+
+  @doc "A grey placeholder block that pulses (unless reduced motion is on)."
+  def skeleton(assigns) do
+    ~H"""
+    <div class={["rounded bg-slate-soft motion-safe:animate-pulse", @class]} aria-hidden="true"></div>
+    """
+  end
+
+  @doc "Placeholder for the profile page while the live connection starts."
+  def profile_skeleton(assigns) do
+    ~H"""
+    <div
+      id="profile-skeleton"
+      class="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)]"
+      aria-busy="true"
+      data-skeleton
+    >
+      <p class="sr-only">Loading your path…</p>
+      <aside class="space-y-6">
+        <.skeleton class="h-7 w-3/4" />
+        <.skeleton class="h-4 w-1/2" />
+        <.skeleton class="h-10 w-1/3" />
+        <.skeleton class="h-2 w-full" />
+        <.skeleton class="h-32 w-full rounded-xl" />
+        <.skeleton class="h-48 w-full rounded-xl" />
+      </aside>
+      <div class="space-y-10">
+        <section class="space-y-3">
+          <.skeleton class="h-7 w-48" />
+          <div class="grid gap-x-8 rounded-xl border border-rule bg-white p-5 lg:grid-cols-2">
+            <div :for={_ <- 1..6} class="space-y-2 border-b border-rule py-3 last:border-0">
+              <.skeleton class="h-4 w-32" />
+              <.skeleton class="h-3 w-56" />
+            </div>
+          </div>
+        </section>
+        <section class="space-y-3">
+          <.skeleton class="h-7 w-36" />
+          <.step_skeleton :for={_ <- 1..3} />
+        </section>
+      </div>
+    </div>
+    """
+  end
+
+  @doc "Placeholder for one path step card."
+  def step_skeleton(assigns) do
+    ~H"""
+    <div class="rounded-xl border border-rule bg-white p-5" aria-hidden="true">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex gap-3">
+          <.skeleton class="h-7 w-7 rounded-full" />
+          <div class="space-y-2">
+            <.skeleton class="h-5 w-40" />
+            <.skeleton class="h-3 w-56" />
+          </div>
+        </div>
+        <.skeleton class="h-3 w-32" />
+      </div>
+      <div class="mt-4 space-y-2 sm:pl-10">
+        <.skeleton class="h-3 w-full" />
+        <.skeleton class="h-3 w-5/6" />
+      </div>
+    </div>
+    """
+  end
+
+  @doc "Placeholder text lines, for an answer that is on its way."
+  attr :lines, :integer, default: 3
+  attr :on_tint, :boolean, default: false, doc: "lighter bars for tinted backgrounds"
+
+  def text_skeleton(assigns) do
+    ~H"""
+    <div class="space-y-2" aria-hidden="true">
+      <.skeleton
+        :for={i <- 1..@lines}
+        class={["h-3", if(i == @lines, do: "w-2/3", else: "w-full"), @on_tint && "bg-white/70"]}
+      />
+    </div>
+    """
+  end
+
+  attr :class, :string, default: "h-4 w-4"
+
+  @doc "A small spinning indicator for buttons."
+  def spinner(assigns) do
+    ~H"""
+    <svg
+      class={["motion-safe:animate-spin", @class]}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    """
+  end
+
   ## Session ticks: the signature element. One mark per session.
 
   attr :step, Step, required: true
@@ -117,6 +219,7 @@ defmodule LevelupWeb.PathComponents do
         :if={@removable}
         type="button"
         phx-click="gap_remove"
+        phx-disable-with="Removing…"
         phx-value-skill={@item.skill_id}
         class="shrink-0 rounded-md px-2 py-1 text-sm text-slate hover:bg-slate-soft hover:text-ink"
         aria-label={"Remove #{skill(@item.skill_id)} from the gap"}
@@ -153,7 +256,9 @@ defmodule LevelupWeb.PathComponents do
     <li
       id={"step-#{@step.id}"}
       class={[
-        "relative rounded-xl border bg-white p-4 sm:p-5",
+        "relative scroll-mt-6 rounded-xl border bg-white",
+        Step.open?(@step) && "p-4 sm:p-5",
+        !Step.open?(@step) && "px-4 py-3",
         @next? && "border-marker ring-2 ring-marker/40",
         !@next? && "border-rule",
         @step.status in [:done, :skipped] && "opacity-70"
@@ -186,18 +291,22 @@ defmodule LevelupWeb.PathComponents do
         <.session_ticks step={@step} />
       </div>
 
-      <div :if={@step.focus} class="mt-3 space-y-1 text-sm leading-relaxed sm:pl-10">
+      <div
+        :if={@step.focus && Step.open?(@step)}
+        class="mt-3 space-y-1 text-sm leading-relaxed sm:pl-10"
+      >
         <p>{@step.focus}</p>
         <p :if={@step.exercise}><span class="font-semibold">Try:</span> {@step.exercise}</p>
         <p :if={@step.content_source == :advisor} class="text-xs text-moss">Written by the advisor</p>
         <p :if={@skip_hint} class="rounded-md bg-moss-soft px-3 py-2 text-sm">{@skip_hint}</p>
       </div>
 
-      <div class="mt-4 flex flex-wrap gap-2 sm:pl-10">
+      <div class={["flex flex-wrap gap-2 sm:pl-10", if(Step.open?(@step), do: "mt-4", else: "mt-2")]}>
         <%= if Step.open?(@step) do %>
           <button
             type="button"
             phx-click="log_session"
+            phx-disable-with="Logging…"
             phx-value-step={@step.id}
             class={action_class(:primary)}
           >
@@ -206,6 +315,7 @@ defmodule LevelupWeb.PathComponents do
           <button
             type="button"
             phx-click="complete"
+            phx-disable-with="Saving…"
             phx-value-step={@step.id}
             class={action_class(:quiet)}
           >
@@ -214,6 +324,7 @@ defmodule LevelupWeb.PathComponents do
           <button
             type="button"
             phx-click="skip"
+            phx-disable-with="Skipping…"
             phx-value-step={@step.id}
             class={action_class(:quiet)}
           >
@@ -223,6 +334,7 @@ defmodule LevelupWeb.PathComponents do
           <button
             type="button"
             phx-click="reopen"
+            phx-disable-with="Reopening…"
             phx-value-step={@step.id}
             class={action_class(:quiet)}
           >
@@ -257,12 +369,14 @@ defmodule LevelupWeb.PathComponents do
   def action_class(:primary),
     do:
       "rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-white hover:bg-ink/85 " <>
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marker"
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marker " <>
+        "phx-click-loading:cursor-wait phx-click-loading:opacity-70 phx-submit-loading:opacity-70"
 
   def action_class(:quiet),
     do:
       "rounded-md border border-rule px-3 py-1.5 text-sm font-semibold hover:bg-slate-soft " <>
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marker"
+        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marker " <>
+        "phx-click-loading:cursor-wait phx-click-loading:opacity-70 phx-submit-loading:opacity-70"
 
   ## Revisions
 
