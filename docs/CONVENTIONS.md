@@ -42,7 +42,9 @@ Decision: D3
 - **Trailers** (last lines, one per line):
   - `Decision: Dn` for each decision from `.worklog/README.md` the commit
     carries out.
-  - `Co-Authored-By:` for the coding agent that wrote the change.
+- **Author:** the repository owner is the only author. No `Co-Authored-By:`
+  trailers and no "Generated with" lines for coding agents. How agents were used
+  is recorded in `.worklog/README.md` and the session logs instead.
 - `mix precommit` passes before every commit.
 
 Examples:
