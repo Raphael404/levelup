@@ -14,7 +14,7 @@ them fast: lookup, search, ancestors, children, siblings, depth.
 
 - `Levelup.Skills.Skill` struct, `Levelup.Skills.Graph` pure struct + functions.
 - `Levelup.Skills.Goal` struct (`kind: :role | :project | :stack`).
-- `Levelup.Skills.Loader` (Task-style child) puts graph + goals in `:persistent_term`.
+- `Levelup.Skills.Catalog` (Task-style child) puts graph + goals in `:persistent_term`.
 - `Levelup.Skills` context: `get/1`, `search/1`, `ancestors/1`, `goals/0`, `goal_for_stack/1`.
 
 ## Steps
