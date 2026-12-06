@@ -49,6 +49,29 @@ defmodule Levelup.LLM do
   end
 
   @doc """
+  A safe hint at the API key a provider is using: its first characters and
+  last four, so it can be matched against the provider's console without
+  showing the secret. `nil` when no key is set.
+
+      iex> Levelup.LLM.fingerprint("sk-ant-api03-abcdefghijklmnopWXYZ")
+      "sk-ant-…WXYZ"
+      iex> Levelup.LLM.fingerprint(nil)
+      nil
+  """
+  @spec fingerprint(String.t() | nil) :: String.t() | nil
+  def fingerprint(key) when is_binary(key) and byte_size(key) >= 12,
+    do: String.slice(key, 0, 7) <> "…" <> String.slice(key, -4, 4)
+
+  def fingerprint(key) when is_binary(key) and key != "", do: "set (too short to be a key)"
+  def fingerprint(_key), do: nil
+
+  @doc "Fingerprint of the configured key for a provider (`:anthropic`, `:openai`)."
+  @spec key_fingerprint(atom()) :: String.t() | nil
+  def key_fingerprint(:anthropic), do: fingerprint(config(:anthropic_api_key))
+  def key_fingerprint(:openai), do: fingerprint(config(:openai_api_key))
+  def key_fingerprint(_provider), do: nil
+
+  @doc """
   True for errors worth retrying.
 
       iex> Levelup.LLM.transient?(:timeout)

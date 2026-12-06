@@ -347,10 +347,23 @@ defmodule LevelupWeb.PathComponents do
       when status in [401, 403] do
     "#{Models.provider_label(model.provider)} rejected the API key. Check " <>
       "#{Models.provider_env(model.provider)}: it must be an API key from " <>
-      "#{Models.provider_label(model.provider)}, from an account with API credit. Then restart the app."
+      "#{Models.provider_label(model.provider)}, from an account with API credit. Then restart the app." <>
+      fingerprint_note(model.provider)
   end
 
   def key_hint(_status), do: nil
+
+  defp fingerprint_note(provider) do
+    case Levelup.LLM.key_fingerprint(provider) do
+      nil ->
+        ""
+
+      fingerprint ->
+        " The app is using the key #{fingerprint}; compare it with the key in the " <>
+          "#{Models.provider_label(provider)} console. A variable set in your terminal " <>
+          "overrides .env."
+    end
+  end
 
   @doc """
   A suggestion to switch models when the current one keeps failing, or nil.
