@@ -1,4 +1,4 @@
-# One-off: resolves dependencies and uploads mix.lock (hex.pm was not
+# One-off: resolves dependencies and prints mix.lock to the log (hex.pm was not
 # reachable from the agent's sandbox). Removed in the next commit.
 name: Lock
 on:
@@ -16,7 +16,9 @@ jobs:
           elixir-version: "1.17"
           otp-version: "27"
       - run: mix deps.get
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mix-lock
-          path: mix.lock
+      - name: Print mix.lock
+        run: |
+          echo "LOCK-BEGIN"
+          base64 -w0 mix.lock
+          echo
+          echo "LOCK-END"
