@@ -25,7 +25,7 @@ tasks/
 | # | Task | Capability | Status |
 |---|---|---|---|
 | 001 | [AI workflow setup](001-ai-workflow.md) | tooling | done |
-| 002 | [Phoenix scaffold](002-phoenix-scaffold.md) | tooling | todo |
+| 002 | [Phoenix scaffold](002-phoenix-scaffold.md) | tooling | done |
 | 003 | [Skill graph and goals](003-skill-graph.md) | gap analysis | todo |
 | 004 | [Skill profiles](004-skill-profiles.md) | skill profile | todo |
 | 005 | [Gap analysis](005-gap-analysis.md) | gap analysis | todo |

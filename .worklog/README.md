@@ -68,6 +68,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D3. SQLite through Ecto, no hard-coded secrets even in dev
+
+- **When:** day 1
+- **Area:** data, tooling
+- **Context:** judges run the service locally on their own machines; the brief forbids keeping any secret in the repo.
+- **Options considered:** PostgreSQL (Phoenix default); SQLite via `ecto_sqlite3`; no database (ETS/files).
+- **Choice:** SQLite via Ecto. Dev/test `secret_key_base` comes from `SECRET_KEY_BASE` or is generated at boot, instead of the generated literal.
+- **Why:** `mix setup && mix phx.server` works with no database server to install, on Windows too. Ecto keeps the code idiomatic (schemas, changesets, migrations) and would move to Postgres by changing the adapter. Trade-off: no concurrent writers at scale, which a single-user learning tool doesn't need.
+- **Agent's role:** the agent generated the app with `mix phx.new --database sqlite3`, removed `dns_cluster`, added `credo`, `mox`, `req` and a `mix precommit` alias. I asked it to remove the generated secret literals.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
