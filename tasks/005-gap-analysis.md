@@ -1,6 +1,6 @@
 # 005 · Gap analysis
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `feat/gap-analysis`
 - **Capability:** gap analysis
 - **Decisions:** D6
@@ -15,10 +15,15 @@ reason for each and a transfer hint; the user can add or remove skills.
 Pure `Levelup.Planning.Gap.analyse(graph, goal, known, adjustments)` →
 `[%GapItem{}]`. Adjustments stored in `gap_adjustments` (`:add | :remove`).
 
+## Notes
+
+Two rules were added while writing tests: fluency in a child implies its
+ancestors, and a goal target that is also a prerequisite keeps the higher level.
+
 ## Steps
 
-- [ ] required = goal skills ∪ ancestors
-- [ ] known at target level → covered; below → `:level_up`
-- [ ] sibling transfer detection
-- [ ] user add/remove
-- [ ] tests for each rule
+- [x] required = goal skills ∪ ancestors
+- [x] known at target level → covered; below → `:level_up`
+- [x] sibling transfer detection
+- [x] user add/remove
+- [x] tests for each rule
