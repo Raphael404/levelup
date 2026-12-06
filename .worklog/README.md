@@ -1,0 +1,73 @@
+# Work log
+
+Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
+
+Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
+
+## Linking decisions to your git history
+
+Every decision must be traceable in your commits. Follow these three rules:
+
+1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
+2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
+3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
+
+   ```
+   Add retry wrapper for outbound HTTP calls
+
+   Decision: D4
+   ```
+
+   A commit that carries out more than one decision gets one trailer line per decision.
+
+Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
+
+Check your links before you submit:
+
+```
+git log --grep="Decision: D4" --oneline
+git log --oneline -- .worklog/README.md
+```
+
+The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+
+## About your build
+
+| | |
+|---|---|
+| Stack you built in | Elixir 1.17 / OTP 27, Phoenix 1.7 + LiveView 1.0, Ecto + SQLite |
+| Interface (API, CLI, UI, other) | Web UI (Phoenix LiveView) |
+| Coding agent(s) and model(s) | Claude (Opus 5.5) as a cloud agent for setup and first build; Claude Code for later work |
+| LLM used in the agent feature | Anthropic Claude via the Messages API (model configurable, default `claude-haiku-5-5`) |
+| Extensions built, if any | see "Anything else" |
+
+## Decisions
+
+
+### D1. Build in Elixir with Phoenix LiveView, not Rust
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** distance "far" allowed Rust or Elixir. Home stack is TypeScript/React. Scoring rewards idiomatic code and an agent feature that survives LLM failures.
+- **Options considered:** Rust (Axum + a separate UI or CLI); Elixir with Phoenix LiveView.
+- **Choice:** Elixir + Phoenix LiveView.
+- **Why:** OTP gives failure handling as a language feature (supervised tasks, timeouts, processes that crash alone), which is exactly what the LLM part is judged on. LiveView gives an interactive UI in the same language, so the whole app is one idiomatic codebase. Phoenix generators give a conventional layout from the first commit. Trade-off: a functional, process-based way of thinking that is new to me; Rust would have been "far" too but slower to iterate in five days.
+- **Agent's role:** I asked the agent to compare both against the scoring rules; it recommended Elixir. I agreed and chose to make failure handling the centre of the demo.
+- **Commits:** pending
+- **Looking back:** -
+
+### D2. Agent rules in AGENTS.md, plans in tasks/, Claude Code config in the repo
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** I'm working in a stack I don't know, through a coding agent. The agent needs to know the house rules, and judges need to see how I worked.
+- **Options considered:** a single CLAUDE.md with everything; tool-agnostic AGENTS.md plus a thin CLAUDE.md, with commands, skills, subagents and a format hook in `.claude/`, and task files in `tasks/`.
+- **Choice:** the second. `AGENTS.md` holds the rules, `CLAUDE.md` imports it, and each unit of work is a task file in `tasks/` that names its branch and decisions.
+- **Why:** rules stay readable by any agent; the `elixir-idioms` skill and `elixir-reviewer` subagent push the agent away from TypeScript habits, which is what "idiomatic" scoring needs; task files make the plan visible in git history. Trade-off: more files to keep in sync.
+- **Agent's role:** I asked for rules on branches, commits, architecture and patterns, and a tasks folder for plans. The agent drafted them; I asked for the tasks folder and Claude Code conventions.
+- **Commits:** pending
+- **Looking back:** -
+
+## Anything else
+
+Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

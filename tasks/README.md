@@ -1,0 +1,38 @@
+# tasks/
+
+Where work is planned before it is coded. Agents read this folder first.
+
+```
+tasks/
+├── README.md          # this file
+├── TEMPLATE.md        # copy for every new task
+├── plans/             # designs bigger than one task (roadmap, architecture sketches)
+└── NNN-name.md        # one file per unit of work, numbered in order
+```
+
+## Rules
+
+- **One task = one branch = one merge.** The task file names the branch.
+- Create the task file (with `/plan`) **before** writing code; commit it on the
+  task's branch with the first code.
+- Tick the checkboxes as commits land; set `Status: done` in the last commit.
+- Statuses: `todo` → `in progress` → `done` (or `dropped`, with a reason).
+- If a task produces a real decision, add it to `.worklog/README.md` and link
+  the `Dn` here.
+
+## Index
+
+| # | Task | Capability | Status |
+|---|---|---|---|
+| 001 | [AI workflow setup](001-ai-workflow.md) | tooling | done |
+| 002 | [Phoenix scaffold](002-phoenix-scaffold.md) | tooling | todo |
+| 003 | [Skill graph and goals](003-skill-graph.md) | gap analysis | todo |
+| 004 | [Skill profiles](004-skill-profiles.md) | skill profile | todo |
+| 005 | [Gap analysis](005-gap-analysis.md) | gap analysis | todo |
+| 006 | [Learning path and progress](006-path-and-progress.md) | path, progress | todo |
+| 007 | [LLM gateway](007-llm-gateway.md) | agent feature | todo |
+| 008 | [Advisor](008-advisor.md) | agent feature | todo |
+| 009 | [UI](009-ui.md) | all | todo |
+| 010 | [Docs and submission](010-submission.md) | submission | todo |
+
+The full plan is in [plans/roadmap.md](plans/roadmap.md).
