@@ -2,11 +2,59 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  ELIXIR_VERSION: "1.17"
+  OTP_VERSION: "27"
 
 jobs:
+  lint:
+    name: Lint (format, compile, credo)
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: lint-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
+          restore-keys: lint-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: mix deps.get
+
+      - name: Check formatting
+        run: mix format --check-formatted
+
+      - name: Compile with warnings as errors
+        run: mix compile --warnings-as-errors
+
+      - name: Credo (strict)
+        run: mix credo --strict
+
   test:
-    name: mix precommit (${{ matrix.os }})
+    name: Tests (${{ matrix.os }})
+    needs: lint
     strategy:
       fail-fast: false
       matrix:
@@ -17,48 +65,98 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Elixir and Erlang (Linux, Windows)
+      - name: Set up Elixir and Erlang
         if: runner.os != 'macOS'
         uses: erlef/setup-beam@v1
         with:
-          otp-version: "27"
-          elixir-version: "1.17"
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
 
-      - name: Set up Elixir and Erlang (macOS)
+      - name: Set up Elixir and Erlang (Homebrew)
         if: runner.os == 'macOS'
-        run: brew install elixir
-
-      - name: Install Hex and Rebar
         run: |
+          brew install elixir
           mix local.hex --force
           mix local.rebar --force
 
-      - name: Dependencies
+      - uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+          key: test-${{ runner.os }}-${{ hashFiles('mix.exs', 'mix.lock') }}
+          restore-keys: test-${{ runner.os }}-
+
+      - name: Install dependencies
         run: mix deps.get
 
-      - name: Format, compile, credo and tests
-        run: mix precommit
+      - name: Compile
+        run: mix compile
 
-      - name: Build assets
-        env:
-          MIX_ENV: dev
+      - name: Unit tests (skills, profiles, planning, LLM gateway, advisor)
+        run: mix test test/levelup
+
+      - name: Integration tests (LiveViews, components, controllers)
+        run: mix test test/levelup_web
+
+      - name: Coverage report
+        if: runner.os == 'Linux'
+        run: mix test --cover
+
+      - name: Upload coverage
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: cover/
+          if-no-files-found: ignore
+
+  assets:
+    name: Assets build
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      MIX_ENV: prod
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: erlef/setup-beam@v1
+        with:
+          elixir-version: ${{ env.ELIXIR_VERSION }}
+          otp-version: ${{ env.OTP_VERSION }}
+
+      - name: Install dependencies
+        run: mix deps.get --only prod
+
+      - name: Build and digest assets
         run: |
           mix assets.setup
-          mix assets.build
+          mix assets.deploy
 
   docker:
-    name: Docker image
+    name: Docker image (build and smoke test)
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build
-        run: docker build -t levelup .
-      - name: Start and check the home page
+
+      - name: Build image
+        run: docker build -t levelup:ci .
+
+      - name: Start container
+        run: docker run -d --name levelup -p 4000:4000 levelup:ci
+
+      - name: Smoke test
         run: |
-          docker run -d --name levelup -p 4000:4000 levelup
-          for i in $(seq 1 30); do
-            if curl -fs http://localhost:4000/ > /dev/null; then echo "up"; exit 0; fi
+          for i in $(seq 1 45); do
+            if curl -fs http://localhost:4000/ > /dev/null; then break; fi
             sleep 2
           done
-          docker logs levelup
-          exit 1
+          curl -fs http://localhost:4000/ | grep -q "Levelup"
+          curl -fs http://localhost:4000/profiles/1 | grep -q "Skills you need"
+          curl -fs http://localhost:4000/profiles/1/export | grep -q "^# "
+          echo "Home page, profile page and export respond."
+
+      - name: Container logs
+        if: always()
+        run: docker logs levelup

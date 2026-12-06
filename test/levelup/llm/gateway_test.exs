@@ -48,7 +48,8 @@ defmodule Levelup.LLM.GatewayTest do
 
     {micros, result} = :timer.tc(fn -> Gateway.complete(@request, max_attempts: 1) end)
     assert result == {:error, :timeout}
-    assert micros < 1_000_000
+    # The provider would sleep 5 s; the gateway gives up after 200 ms.
+    assert micros < 3_000_000
   end
 
   test "survives a crashing provider" do

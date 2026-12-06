@@ -8,7 +8,10 @@ import Config
 config :levelup, Levelup.Repo,
   database: Path.expand("../levelup_test.db", __DIR__),
   pool_size: 5,
-  pool: Ecto.Adapters.SQL.Sandbox
+  pool: Ecto.Adapters.SQL.Sandbox,
+  # Async tests write concurrently; SQLite allows one writer at a time, so
+  # wait for the lock instead of failing with "Database busy" on slow CI runners.
+  busy_timeout: 15_000
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.

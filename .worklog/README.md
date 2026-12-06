@@ -2,8 +2,6 @@
 
 Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
 
-Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
-
 Each decision has an ID; commits that carry it out end with a `Decision: Dn` trailer
 (`git log --grep="Decision: D4" --oneline`).
 
@@ -173,7 +171,7 @@ Each decision has an ID; commits that carry it out end with a `Decision: Dn` tra
 - **Choice:** all of them: `run.sh` / `run.cmd`, a Docker release image with `docker compose up`, and a GitHub Actions matrix running `mix precommit` on Ubuntu, macOS and Windows plus a Docker build-and-start job. `.gitattributes` keeps LF so the format check passes on Windows.
 - **Why:** a green matrix is evidence, not a promise. Docker covers machines without Elixir. Trade-off: macOS CI uses Homebrew's latest Elixir rather than a pinned version.
 - **Agent's role:** I asked for the app to run on all three. Testing the release, the agent found two real bugs: production bound to IPv6 (`:eafnosupport` in containers), and seeding in one `eval` with migrations crashed. It fixed both before adding the scripts.
-- **Commits:** see `git log --grep="Decision: D13"`
+- **Commits:** see `git log --grep="Decision: D13"`. CI later caught flaky timings on slow runners (SQLite busy, async waits); fixed with a busy timeout and explicit waits.
 - **Looking back:** Same.
 
 ## Anything else
