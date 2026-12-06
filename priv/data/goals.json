@@ -1,0 +1,454 @@
+[
+  {
+    "id": "ai-engineer",
+    "kind": "role",
+    "name": "AI Engineer",
+    "description": "Builds products on top of LLMs: prompts, retrieval, agents and the APIs around them.",
+    "targets": [
+      {
+        "skill_id": 75,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 1574,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 558,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 559,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 1319,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 612,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 430,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 13,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 14,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 1628,
+        "level": "intermediate"
+      }
+    ]
+  },
+  {
+    "id": "full-stack-typescript",
+    "kind": "role",
+    "name": "Full-Stack TypeScript Engineer",
+    "description": "Owns a feature end to end: React UI, Node.js API, database and tests.",
+    "targets": [
+      {
+        "skill_id": 26,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 9,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 33,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 113,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 14,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 377,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 13,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 233,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 452,
+        "level": "intermediate"
+      }
+    ]
+  },
+  {
+    "id": "devops-engineer",
+    "kind": "role",
+    "name": "DevOps Engineer",
+    "description": "Automates builds, infrastructure and deployments, and keeps them observable.",
+    "targets": [
+      {
+        "skill_id": 204,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 97,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 13,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 88,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 152,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 17,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 1183,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 134,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "backend-python",
+    "kind": "role",
+    "name": "Backend Python Engineer",
+    "description": "Designs and runs Python web services backed by relational data.",
+    "targets": [
+      {
+        "skill_id": 75,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 57,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 430,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 14,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 19,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 377,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 13,
+        "level": "intermediate"
+      }
+    ]
+  },
+  {
+    "id": "java-backend",
+    "kind": "role",
+    "name": "Java Backend Engineer",
+    "description": "Builds Spring Boot services in a microservice landscape.",
+    "targets": [
+      {
+        "skill_id": 56,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 80,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 92,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 71,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 238,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 13,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 88,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "mobile-flutter",
+    "kind": "role",
+    "name": "Mobile Developer (Flutter)",
+    "description": "Ships cross-platform mobile apps from one Dart codebase.",
+    "targets": [
+      {
+        "skill_id": 186,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 42,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 139,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 388,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 377,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "qa-automation",
+    "kind": "role",
+    "name": "QA Automation Engineer",
+    "description": "Builds automated test suites for web apps and APIs.",
+    "targets": [
+      {
+        "skill_id": 386,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 414,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 521,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 378,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 74,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 7,
+        "level": "intermediate"
+      }
+    ]
+  },
+  {
+    "id": "data-engineer",
+    "kind": "role",
+    "name": "Data Engineer",
+    "description": "Moves and shapes data reliably for analytics and ML.",
+    "targets": [
+      {
+        "skill_id": 75,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 92,
+        "level": "advanced"
+      },
+      {
+        "skill_id": 173,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 179,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 17,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 13,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "rag-chatbot",
+    "kind": "project",
+    "name": "Build a RAG chatbot",
+    "description": "A chatbot that answers questions from your own documents.",
+    "targets": [
+      {
+        "skill_id": 75,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 430,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 1319,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 558,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 559,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 14,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 13,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "saas-dashboard",
+    "kind": "project",
+    "name": "Ship a SaaS dashboard",
+    "description": "A multi-user dashboard with auth, a database and a polished UI.",
+    "targets": [
+      {
+        "skill_id": 113,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 26,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 129,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 14,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 1203,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 377,
+        "level": "intermediate"
+      }
+    ]
+  },
+  {
+    "id": "ci-pipeline",
+    "kind": "project",
+    "name": "Automate CI/CD for a monorepo",
+    "description": "Every push is built, tested and deployed without manual steps.",
+    "targets": [
+      {
+        "skill_id": 233,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 1183,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 13,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 97,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 152,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 17,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "serverless-api",
+    "kind": "project",
+    "name": "Build a serverless API on AWS",
+    "description": "An HTTP API on Lambda with storage and infrastructure as code.",
+    "targets": [
+      {
+        "skill_id": 17,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 95,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 96,
+        "level": "beginner"
+      },
+      {
+        "skill_id": 33,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 377,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 152,
+        "level": "beginner"
+      }
+    ]
+  },
+  {
+    "id": "cross-platform-app",
+    "kind": "project",
+    "name": "Launch a cross-platform mobile app",
+    "description": "One app on Android and iOS with a hosted backend.",
+    "targets": [
+      {
+        "skill_id": 42,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 186,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 139,
+        "level": "intermediate"
+      },
+      {
+        "skill_id": 377,
+        "level": "beginner"
+      }
+    ]
+  }
+]

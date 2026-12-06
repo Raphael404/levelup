@@ -80,6 +80,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D4. Read parent links as prerequisites; keep the graph in :persistent_term
+
+- **When:** day 1
+- **Area:** data, architecture
+- **Context:** `skills.json` only has `parent_id` (e.g. Next.js → Node.js → JavaScript). Gap analysis and ordering need prerequisites, and every page reads the graph.
+- **Options considered:** treat the tree as categories only and hand-write a separate prerequisite map; read `parent_id` as "learn the parent first". For storage: a GenServer holding the graph, an ETS table, or `:persistent_term`.
+- **Choice:** parent = prerequisite (a parent is required at least at beginner level). Roles and projects are curated in `priv/data/goals.json` using only ids from the graph. The graph and goals load once at boot into `:persistent_term` through a child that returns `:ignore`.
+- **Why:** the organisers' graph stays the single source of truth, which the brief asks for ("starting from the skill graph"). `:persistent_term` gives free concurrent reads for data that never changes, without a process to bottleneck on. A bad data file fails the boot instead of a request. Trade-off: some parent links are categories rather than true prerequisites (Jest under JavaScript), which only means a few extra beginner steps.
+- **Agent's role:** I asked for a pure graph module with defensive handling of bad data; the agent added cycle cutting and dangling-parent handling. I asked it to replace an `acc ++ [x]` accumulation with prepend-and-reverse.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
