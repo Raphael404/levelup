@@ -4,7 +4,7 @@
 
 | Feature | Model output | Guardrail |
 |---|---|---|
-| Path review | focus, exercise and skip hints per step | notes for skills not on the path are dropped |
+| Path review | focus, exercise and skip hints for the next four open steps | notes for skills outside those steps are dropped |
 | Question the order | an answer, maybe a new order | offered only if it has exactly the path's steps and breaks no prerequisite |
 | Goal in your own words | skill ids with levels | ids outside the graph are dropped, at most 8 |
 

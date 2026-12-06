@@ -33,8 +33,9 @@ Every rebuild records what was added, removed or moved, and why.
 
 ## 5. The advisor
 
-- **Ask the advisor to review**: a focus and an exercise for every step, plus
-  skip hints.
+- **Review my path**: a focus and an exercise for the next four open steps,
+  plus skip hints. Later steps get theirs when you get to them; keeping the
+  answer short keeps the wait to a few seconds.
 - **Question the order**: ask "why X before Y?". The advisor may suggest a new
   order; Levelup only offers it if no skill comes before what it builds on.
 - **Goals in your own words** are mapped to skills when you save the profile.

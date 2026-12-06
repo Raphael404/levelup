@@ -51,6 +51,24 @@ defmodule Levelup.AdvisorTest do
       assert %{focus: "Async first.", exercise: "Build a CLI.", content_source: :advisor} = step
     end
 
+    test "writes notes for the next steps only", %{profile: profile, ids: ids} do
+      {next, [beyond | _]} = Enum.split(ids, 4)
+
+      expect(Levelup.LLM.Mock, :complete, fn request, _opts ->
+        [%{content: prompt}] = request.messages
+        assert prompt =~ ~s("later_steps")
+
+        notes =
+          Enum.map(next ++ [beyond], &%{skill_id: &1, focus: "Focus #{&1}", exercise: "Do #{&1}"})
+
+        {:ok, Jason.encode!(%{summary: "Good.", steps: notes, skips: []})}
+      end)
+
+      assert {:ok, review} = Advisor.review(profile)
+      assert Enum.sort(Map.keys(review.notes)) == Enum.sort(next)
+      assert review.dropped == 1
+    end
+
     test "falls back when the answer isn't JSON", %{profile: profile} do
       answer("Learn Python, then the rest.")
 
