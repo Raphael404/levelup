@@ -92,6 +92,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D5. Store the goal as a reference and edit skills as one nested form
+
+- **When:** day 3
+- **Area:** data
+- **Context:** a profile needs skills (level, years), a goal that can be a role, project, stack or free text, and manual gap changes.
+- **Options considered:** copy the goal's skill list onto the profile; store a reference (`goal_kind` + `goal_ref`) and resolve it through the catalog. For skills: separate add/remove endpoints; one changeset with `cast_assoc` and `sort_param`/`drop_param`.
+- **Choice:** a reference for curated and stack goals, an embedded `custom_targets` list for free-text goals only; skills edited through `cast_assoc` in one form; gap adjustments as their own table with an upsert.
+- **Why:** curated goals can improve without migrating data; validation stays in changesets (skill ids checked against the graph, duplicate skills caught before the unique index). `cast_assoc` with drop/sort params is the Phoenix 1.7 way to edit has-many rows in a LiveView form. Trade-off: a goal removed from `goals.json` would leave dangling references; `Profiles.goal/1` returns `:error` and the UI asks to pick a new goal.
+- **Agent's role:** the agent proposed copying goals onto the profile; I preferred references so the catalog stays the source of truth. I asked it to pull the repeated skill-id validation into one helper, and credo's nesting warning made it split out `known_skill_ref?/1`.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
