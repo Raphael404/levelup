@@ -72,6 +72,13 @@ defmodule Levelup.LLM.OpenAI do
 
   defp reasoning_model?(model), do: String.starts_with?(model, ["gpt-5", "o1", "o3", "o4"])
 
+  # "length" means the token limit cut the answer off mid-JSON.
+  defp handle_response(
+         {:ok,
+          %Req.Response{status: 200, body: %{"choices" => [%{"finish_reason" => "length"} | _]}}}
+       ),
+       do: {:error, :truncated}
+
   defp handle_response({:ok, %Req.Response{status: 200, body: %{"choices" => [choice | _]}}}) do
     case get_in(choice, ["message", "content"]) do
       text when is_binary(text) and text != "" -> {:ok, text}

@@ -57,6 +57,11 @@ defmodule Levelup.LLM.Anthropic do
     |> Req.post()
   end
 
+  # Hitting max_tokens leaves half a JSON object: say so instead of letting
+  # the parser report a format error.
+  defp handle_response({:ok, %Req.Response{status: 200, body: %{"stop_reason" => "max_tokens"}}}),
+    do: {:error, :truncated}
+
   defp handle_response({:ok, %Req.Response{status: 200, body: %{"content" => content}}}) do
     content
     |> Enum.filter(&match?(%{"type" => "text"}, &1))

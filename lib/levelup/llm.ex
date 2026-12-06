@@ -30,6 +30,7 @@ defmodule Levelup.LLM do
           | :no_api_key
           | :circuit_open
           | :empty_response
+          | :truncated
           | {:http, pos_integer()}
           | {:transport, term()}
           | {:crashed, term()}
@@ -97,6 +98,7 @@ defmodule Levelup.LLM do
     do: "the model failed several times, so calls are paused for a moment"
 
   def describe(:empty_response), do: "the model returned an empty answer"
+  def describe(:truncated), do: "the model's answer was cut off before it finished"
   def describe(:invalid_output), do: "the model's answer didn't match the expected format"
   def describe({:http, 429}), do: "the model is rate limited"
 
