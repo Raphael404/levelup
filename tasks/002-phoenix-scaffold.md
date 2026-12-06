@@ -1,6 +1,6 @@
 # 002 · Phoenix scaffold
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `chore/phoenix-scaffold`
 - **Capability:** tooling
 - **Decisions:** D1, D3
@@ -17,7 +17,7 @@ Drop `dns_cluster` (single node). Add `credo`, `mox`, `req`. Add a `precommit` a
 
 ## Steps
 
-- [ ] generate app, remove unused pieces
-- [ ] add deps: req, credo, mox
-- [ ] `mix precommit` alias, `.credo.exs`
-- [ ] generated tests pass
+- [x] generate app, remove unused pieces
+- [x] add deps: req, credo, mox
+- [x] `mix precommit` alias, `.credo.exs`
+- [x] generated tests pass
