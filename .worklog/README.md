@@ -116,6 +116,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D7. Order the path by "effective priority" instead of a plain topological sort
+
+- **When:** day 3
+- **Area:** architecture
+- **Context:** the path must respect prerequisites, stay stable when rebuilt, and accept a reorder from the advisor without letting it break prerequisites.
+- **Options considered:** Kahn's algorithm with a priority queue; let the LLM order everything and validate afterwards; sort by an effective priority where a prerequisite inherits the best priority of the skills that depend on it.
+- **Choice:** the effective-priority sort in `Path.order/3`, plus `Path.violations/2` to explain a rejected order, and `Path.diff/2` (a Myers diff over shared ids) to say what moved.
+- **Why:** one `Enum.sort_by/2` with a proof in the moduledoc, instead of a queue implementation; prerequisites slide up to just before the first skill that needs them, so a preferred order is followed as closely as is valid. A property-style test shuffles the preference 30 times and checks there are never violations. Trade-off: ancestors are recomputed per skill, fine for paths of tens of steps.
+- **Agent's role:** I asked for Kahn's algorithm; while writing the path the agent noticed the forest shape makes the simpler sort correct and wrote down why. I kept it, and asked for the shuffle test to back the claim. Its first `diff/2` marked every shifted skill as moved; I asked for a diff that only reports the skill that actually moved.
+- **Commits:** pending
+- **Looking back:** -
+
+### D8. Sessions, history and revisions: progress survives any change to the path
+
+- **When:** day 3
+- **Area:** data
+- **Context:** "Progress check" has to say when a step is done, what comes next, and what happens if the path changes. The challenge page also asks for paths that fit 20 minutes before standup and still work after a missed day.
+- **Options considered:** regenerate steps from scratch on every change; keep steps and merge changes in, recording a revision with the diff.
+- **Choice:** steps are split into sessions of the daily time budget (`log_session` completes a step on its last session). `replan/3` runs in one `Ecto.Multi`: finished steps stay as history, surviving open steps keep their progress, removed ones go, and a `Revision` stores added/removed/moved with a reason. Progress assumes one session a day, so a missed day moves the finish date instead of piling up work. Changes are broadcast over PubSub.
+- **Why:** nothing the learner did is ever lost, and every change explains itself, which is what the demo needs to show. Trade-off: done steps for skills no longer in the goal stay visible as history; I think that's right for a learning log.
+- **Agent's role:** I described the behaviour; the agent built the multi from reduces over the three step groups. Tests cover each replan rule and the missed-day maths.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
