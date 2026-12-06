@@ -89,7 +89,10 @@ defmodule Levelup.LLM.Anthropic do
         _none -> []
       end
 
-    [{"x-api-key", api_key()}, {"anthropic-version", @api_version}] ++ workspace
+    # The key goes in the Authorization header as a bearer token, the form the
+    # docs give first; it works for every key type, including keys linked to a
+    # user. (x-api-key is the legacy alternative.)
+    [{"authorization", "Bearer " <> api_key()}, {"anthropic-version", @api_version}] ++ workspace
   end
 
   # The provider's own explanation (never the key) helps tell a wrong key
