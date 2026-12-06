@@ -13,6 +13,7 @@ defmodule Levelup.LLMTest do
       assert LLM.describe({:http, 429}) =~ "rate limited"
       assert LLM.describe({:http, 503}) =~ "(503)"
       assert LLM.describe({:http, 400}) =~ "rejected the request (400)"
+      assert LLM.describe({:http, 401}) == "the API key was rejected (401)"
       assert LLM.describe({:transport, :econnrefused}) =~ "couldn't be reached"
       assert LLM.describe({:crashed, :boom}) =~ "crashed"
       assert LLM.describe(:anything_else) == "something went wrong"

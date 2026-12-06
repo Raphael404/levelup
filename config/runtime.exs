@@ -23,10 +23,11 @@ end
 if config_env() != :test do
   llm = Application.get_env(:levelup, Levelup.LLM, [])
 
-  # Docker Compose passes unset variables as empty strings.
+  # Docker Compose passes unset variables as empty strings, and pasted keys
+  # often carry spaces, newlines or quotes; trim them away.
   env = fn name ->
-    case System.get_env(name) do
-      blank when blank in [nil, ""] -> nil
+    case name |> System.get_env("") |> String.trim() |> String.trim(~s(")) |> String.trim("'") do
+      "" -> nil
       value -> value
     end
   end

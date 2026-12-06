@@ -378,6 +378,13 @@ defmodule LevelupWeb.ProfileLive.Show do
             </select>
           </form>
           <p
+            :if={key_hint = key_hint(@llm)}
+            id="key-hint"
+            class="rounded-md bg-alert-soft px-3 py-2 text-sm"
+          >
+            {key_hint}
+          </p>
+          <p
             :if={hint = switch_hint(@llm)}
             id="switch-hint"
             class="rounded-md bg-marker-soft px-3 py-2 text-sm"
