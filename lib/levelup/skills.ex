@@ -34,6 +34,16 @@ defmodule Levelup.Skills do
   def skill?(id) when is_integer(id), do: Graph.member?(graph(), id)
   def skill?(_id), do: false
 
+  @doc """
+  Changeset validation: the field must hold the id of a skill in the graph.
+  """
+  @spec validate_skill_id(Ecto.Changeset.t(), atom()) :: Ecto.Changeset.t()
+  def validate_skill_id(changeset, field) do
+    Ecto.Changeset.validate_change(changeset, field, fn ^field, id ->
+      if skill?(id), do: [], else: [{field, "is not in the skill graph"}]
+    end)
+  end
+
   @doc "Searches skills by name."
   @spec search_skills(String.t(), pos_integer()) :: [Skill.t()]
   def search_skills(query, limit \\ 10), do: Graph.search(graph(), query, limit)

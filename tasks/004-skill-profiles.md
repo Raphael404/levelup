@@ -1,6 +1,6 @@
 # 004 · Skill profiles
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `feat/skill-profiles`
 - **Capability:** skill profile
 - **Decisions:** D5
@@ -18,7 +18,7 @@ time budget.
 
 ## Steps
 
-- [ ] migrations + schemas + changesets
-- [ ] context CRUD, `put_skill/2`, `remove_skill/2`, `change_goal/2`
-- [ ] fictional seed profile
-- [ ] tests
+- [x] migrations + schemas + changesets
+- [x] context CRUD, `put_skill/2`, `remove_skill/2`, `change_goal/2`
+- [x] fictional seed profile
+- [x] tests
