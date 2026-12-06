@@ -28,7 +28,7 @@ tasks/
 | 002 | [Phoenix scaffold](002-phoenix-scaffold.md) | tooling | done |
 | 003 | [Skill graph and goals](003-skill-graph.md) | gap analysis | done |
 | 004 | [Skill profiles](004-skill-profiles.md) | skill profile | done |
-| 005 | [Gap analysis](005-gap-analysis.md) | gap analysis | todo |
+| 005 | [Gap analysis](005-gap-analysis.md) | gap analysis | done |
 | 006 | [Learning path and progress](006-path-and-progress.md) | path, progress | todo |
 | 007 | [LLM gateway](007-llm-gateway.md) | agent feature | todo |
 | 008 | [Advisor](008-advisor.md) | agent feature | todo |

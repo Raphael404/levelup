@@ -104,6 +104,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D6. Gap analysis as explainable rules, with implied knowledge and sibling transfer
+
+- **When:** day 3
+- **Area:** architecture
+- **Context:** the gap must start from the skill graph, be editable, and say *why* each skill is there. The challenge page also hints at "tell me what to skip because I already know it from another language".
+- **Options considered:** ask the LLM for the gap; a set difference of goal skills minus known skills; explicit rules over the graph.
+- **Choice:** a pure `Gap.analyse/4` with six rules: targets at their level, ancestors as beginner prerequisites, fluency in a child implies its ancestors, level comparison (`:level_up`), transfer from a known sibling, user add/remove. Every item carries a reason, target and current level, and which skill needs it.
+- **Why:** deterministic and testable (one test per rule), works with no LLM, and the reasons make the UI explain itself. Transfer (React.js → Vue.js) is the "skip what you know" idea done honestly: it shortens a step instead of pretending it's free. Trade-off: siblings are a rough signal of similarity; the advisor can refine it.
+- **Agent's role:** I set the rules; the agent wrote them as a reduce over an ordered requirement list and initially computed the requirements twice. I had it use `Enum.split_with/2` instead.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
