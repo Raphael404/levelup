@@ -168,12 +168,12 @@ defmodule Levelup.LLM.Gateway do
       %{outcome: outcome(result), provider: LLM.provider()}
     )
 
-    case result do
-      {:ok, _text} ->
-        :ok
-
-      {:error, reason} ->
+    case {outcome(result), result} do
+      {:failure, {:error, reason}} ->
         Logger.warning("LLM call failed: #{inspect(reason)} after #{attempts} attempt(s)")
+
+      _other ->
+        :ok
     end
   end
 
