@@ -14,7 +14,20 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        brand: "#FD4F00",
+        // Topographic-map palette: paper, ink, moss for progress, a trail
+        // marker yellow for "you are here", and a clear alert red.
+        paper: "#F4F6F1",
+        ink: "#18222B",
+        moss: { DEFAULT: "#2F6B4F", soft: "#DCEAE1" },
+        marker: { DEFAULT: "#F0B429", soft: "#FDF1D3" },
+        slate: { DEFAULT: "#5E6A75", soft: "#E7EBE6" },
+        rule: "#D8DED6",
+        alert: { DEFAULT: "#B3261E", soft: "#F9E3E1" },
+        brand: "#2F6B4F",
+      },
+      fontFamily: {
+        display: ['"Bricolage Grotesque"', "ui-sans-serif", "system-ui", "sans-serif"],
+        sans: ['"Public Sans"', "ui-sans-serif", "system-ui", "sans-serif"],
       }
     },
   },

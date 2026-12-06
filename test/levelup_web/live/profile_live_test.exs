@@ -1,0 +1,181 @@
+defmodule LevelupWeb.ProfileLiveTest do
+  # Uses the shared LLM gateway, so not async.
+  use LevelupWeb.ConnCase, async: false
+
+  import Levelup.Fixtures
+  import Mox
+  import Phoenix.LiveViewTest
+
+  alias Levelup.LLM.Gateway
+  alias Levelup.{Planning, Profiles}
+
+  @moduletag :capture_log
+
+  setup :set_mox_from_context
+  setup :verify_on_exit!
+
+  setup do
+    Gateway.reset()
+    on_exit(&Gateway.reset/0)
+    stub(Levelup.LLM.Mock, :configured?, fn -> true end)
+    :ok
+  end
+
+  describe "home" do
+    test "lists profiles with progress", %{conn: conn} do
+      profile = profile_fixture()
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert has_element?(view, "#profile-#{profile.id}", "Sample learner")
+      assert has_element?(view, "#profile-#{profile.id}", "AI Engineer")
+    end
+  end
+
+  describe "form" do
+    test "creates a profile with skills and builds the path", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/new")
+
+      {:ok, show, html} =
+        view
+        |> form("#profile-form",
+          profile: %{
+            name: "Backend switcher",
+            goal_kind: "role",
+            goal_ref: "backend-python",
+            daily_minutes: "30",
+            skills: %{"0" => %{skill_id: "7", level: "expert", years: "8"}}
+          }
+        )
+        |> render_submit()
+        |> follow_redirect(conn)
+
+      assert html =~ "Backend switcher"
+      assert has_element?(show, "#gap-75")
+      assert has_element?(show, "#next-step")
+    end
+
+    test "shows validation errors", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/new")
+
+      html =
+        view
+        |> form("#profile-form", profile: %{name: "", goal_kind: "role"})
+        |> render_change()
+
+      assert html =~ "can&#39;t be blank"
+    end
+  end
+
+  describe "profile page" do
+    setup do
+      profile = profile_fixture()
+      %{profile: profile}
+    end
+
+    test "shows gap, path and the next step", %{conn: conn, profile: profile} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      assert has_element?(view, "#gap-75", "Python")
+      assert has_element?(view, "#next-step")
+      assert has_element?(view, "#history", "First path")
+    end
+
+    test "logging a session moves progress", %{conn: conn, profile: profile} do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      [step | _] = Planning.list_steps(profile)
+
+      view |> element("#step-#{step.id} button", "Log a session") |> render_click()
+
+      assert Planning.get_step!(profile, step.id).sessions_done == 1
+      assert has_element?(view, "#next-step", "Session 2")
+    end
+
+    test "removing a skill from the gap updates the path and history", %{
+      conn: conn,
+      profile: profile
+    } do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      view |> element("#gap-1319 button", "Remove") |> render_click()
+
+      refute has_element?(view, "#gap-1319")
+      assert has_element?(view, "#history", "Removed RAG")
+      assert render(view) =~ "Put back RAG"
+    end
+
+    test "the advisor review falls back during a simulated outage", %{
+      conn: conn,
+      profile: profile
+    } do
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      view |> form("#fault-form", fault: "server_error") |> render_change()
+      assert has_element?(view, "#advisor-status", "Simulated outage")
+
+      view |> element("#review-button") |> render_click()
+      assert render_async(view) =~ "Built-in review"
+      assert has_element?(view, "#review-fallback", "service had an error (503)")
+    end
+
+    test "the advisor review uses the model's notes", %{conn: conn, profile: profile} do
+      [step | _] = profile |> Planning.ensure_path() |> elem(1)
+
+      expect(Levelup.LLM.Mock, :complete, fn _, _ ->
+        {:ok,
+         Jason.encode!(%{
+           summary: "Strong start.",
+           steps: [
+             %{skill_id: step.skill_id, focus: "Read the docs.", exercise: "Write a script."}
+           ],
+           skips: []
+         })}
+      end)
+
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      view |> element("#review-button") |> render_click()
+
+      html = render_async(view)
+      assert html =~ "Advisor review"
+      assert html =~ "Strong start."
+      assert has_element?(view, "#step-#{step.id}", "Written by the advisor")
+    end
+
+    test "asking about the order answers from the graph when the model is down", %{
+      conn: conn,
+      profile: profile
+    } do
+      :ok = Gateway.set_fault(:malformed_output)
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      view |> form("#ask-form", question: "Why Python before LangChain?") |> render_submit()
+
+      assert render_async(view) =~ "LangChain builds on Python"
+    end
+
+    test "a free-text goal is mapped to skills", %{conn: conn, profile: profile} do
+      {:ok, profile} =
+        Profiles.update_profile(profile, %{
+          "goal_kind" => "custom",
+          "goal_text" => "A Docker and Kubernetes setup"
+        })
+
+      expect(Levelup.LLM.Mock, :complete, fn _, _ ->
+        {:ok, ~s({"targets": [{"skill_id": 88, "level": "intermediate"}]})}
+      end)
+
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+
+      assert render_async(view) =~ "The advisor mapped your goal to skills."
+      assert has_element?(view, "#gap-88", "Kubernetes")
+    end
+  end
+
+  test "exports the path as Markdown", %{conn: conn} do
+    profile = profile_fixture()
+    {:ok, _} = Planning.ensure_path(profile)
+
+    conn = get(conn, ~p"/profiles/#{profile}/export")
+    assert response_content_type(conn, :markdown) =~ "text/markdown"
+    assert response(conn, 200) =~ "# Sample learner"
+  end
+end

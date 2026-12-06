@@ -32,7 +32,7 @@ tasks/
 | 006 | [Learning path and progress](006-path-and-progress.md) | path, progress | done |
 | 007 | [LLM gateway](007-llm-gateway.md) | agent feature | done |
 | 008 | [Advisor](008-advisor.md) | agent feature | done |
-| 009 | [UI](009-ui.md) | all | todo |
+| 009 | [UI](009-ui.md) | all | done |
 | 010 | [Docs and submission](010-submission.md) | submission | todo |
 
 The full plan is in [plans/roadmap.md](plans/roadmap.md).

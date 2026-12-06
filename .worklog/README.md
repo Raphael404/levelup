@@ -176,6 +176,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D12. One profile page in demo order, with the outage switch on screen
+
+- **When:** day 3
+- **Area:** interface
+- **Context:** the video must show all five capabilities in three minutes, and the failure handling is part of the score.
+- **Options considered:** separate pages per capability (profile, gap, path, advisor); a JSON API plus a CLI; one LiveView page that reads top to bottom as profile → gap → path → advisor → history.
+- **Choice:** one `ProfileLive.Show` page with a sticky side rail (goal, progress, next session, advisor status). LLM calls run in `start_async/3`; the page subscribes to path changes and gateway status over PubSub, so the "Simulate an LLM outage" select changes the banner live. Visual identity: a topographic-map palette and "session ticks", one mark per session, as the one memorable element.
+- **Why:** the demo becomes one continuous flow without page jumps; a slow or failing model never freezes the page; viewers see the breaker, retries and fallbacks happen. Trade-off: a long page; the rail keeps the essentials in view.
+- **Agent's role:** I asked for a UI that doesn't look like a generic admin panel. The agent wrote a design plan first (palette, type, the session-tick idea), then screenshotted the running app with a headless browser and fixed what it saw: skill names lowercased by `String.capitalize/1`, a squashed status dot, plural grammar, a one-column gap list.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
