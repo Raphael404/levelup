@@ -14,6 +14,8 @@ defmodule Levelup.Application do
       {Ecto.Migrator,
        repos: Application.fetch_env!(:levelup, :ecto_repos), skip: skip_migrations?()},
       {Phoenix.PubSub, name: Levelup.PubSub},
+      {Task.Supervisor, name: Levelup.LLM.TaskSupervisor},
+      Levelup.LLM.Gateway,
       # Start to serve requests, typically the last entry
       LevelupWeb.Endpoint
     ]

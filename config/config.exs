@@ -44,6 +44,19 @@ config :tailwind,
     cd: Path.expand("../assets", __DIR__)
   ]
 
+# LLM used by the advisor. The API key is read at runtime (config/runtime.exs)
+# and never stored in the repo. Without a key the app runs on its
+# deterministic engine.
+config :levelup, Levelup.LLM,
+  provider: Levelup.LLM.Anthropic,
+  model: "claude-haiku-5-5",
+  timeout: 20_000,
+  max_attempts: 2,
+  backoff_ms: 250,
+  failure_threshold: 3,
+  cooldown_ms: 30_000,
+  fault_timeout: 1_500
+
 # Configures Elixir's Logger
 config :logger, :console,
   format: "$time $metadata[$level] $message\n",
