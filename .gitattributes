@@ -1,0 +1,5 @@
+# Keep LF everywhere so `mix format --check-formatted` passes on Windows too
+# (Git for Windows converts to CRLF on checkout by default).
+* text=auto eol=lf
+*.ico binary
+*.png binary
