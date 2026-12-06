@@ -37,5 +37,6 @@ tasks/
 | 011 | [Loading states and UX polish](011-loading-and-ux.md) | interface | done |
 | 012 | [Long reviews cut off mid-answer](012-advisor-truncation.md) | agent feature | done |
 | 013 | [Faster path review](013-faster-review.md) | agent feature | done |
+| 014 | [Choose how much the review covers](014-review-scope.md) | agent feature | done |
 
 The full plan is in [plans/roadmap.md](plans/roadmap.md).

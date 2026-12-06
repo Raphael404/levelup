@@ -60,7 +60,7 @@ stores the diff (added, removed, moved) and the reason. The UI shows it.
 
 `Levelup.Advisor` asks the LLM to:
 
-- **review** the path: focus, exercise and skip suggestions for the next four open steps (short answers, short waits);
+- **review** the path: focus, exercise and skip suggestions for the next four open steps (fast) or the whole path;
 - **answer challenges** ("why X before Y?") and optionally propose a reorder;
 - **interpret** a free-text goal into graph skill ids.
 
