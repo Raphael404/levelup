@@ -686,7 +686,12 @@ defmodule LevelupWeb.ProfileLive.Show do
               </div>
             </li>
           </ul>
-          <.form for={@ask_form} phx-submit="ask" class="mt-4 flex gap-2" id="ask-form">
+          <.form
+            for={@ask_form}
+            phx-submit={JS.push("ask") |> JS.dispatch("levelup:clear", to: "#question")}
+            class="mt-4 flex gap-2"
+            id="ask-form"
+          >
             <label for="question" class="sr-only">Your question</label>
             <input
               id="question"
