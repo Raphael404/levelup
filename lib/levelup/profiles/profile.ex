@@ -75,9 +75,16 @@ defmodule Levelup.Profiles.Profile do
     case get_field(changeset, :goal_kind) do
       kind when kind in [:role, :project] -> validate_goal_ref(changeset, kind)
       :stack -> validate_stack_ref(changeset)
-      :custom -> validate_required(changeset, [:goal_text])
+      :custom -> changeset |> validate_required([:goal_text]) |> reset_targets_on_new_text()
       nil -> changeset
     end
+  end
+
+  # New words need a new mapping to skills; the advisor redoes it.
+  defp reset_targets_on_new_text(changeset) do
+    if get_change(changeset, :goal_text),
+      do: put_embed(changeset, :custom_targets, []),
+      else: changeset
   end
 
   defp validate_goal_ref(changeset, kind) do

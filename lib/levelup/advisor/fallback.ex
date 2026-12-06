@@ -15,7 +15,7 @@ defmodule Levelup.Advisor.Fallback do
   @spec review([Step.t()], pos_integer()) :: Review.t()
   def review(steps, daily_minutes) do
     sessions = steps |> Enum.map(&Step.sessions_left/1) |> Enum.sum()
-    hours = Float.round(sessions * daily_minutes / 60, 1)
+    hours = round(sessions * daily_minutes / 60)
 
     %Review{
       summary:

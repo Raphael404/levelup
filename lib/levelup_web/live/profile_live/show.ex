@@ -1,0 +1,551 @@
+defmodule LevelupWeb.ProfileLive.Show do
+  @moduledoc """
+  The profile page: gap, path, progress and the advisor, in that order.
+
+  Slow work (every LLM call) runs in `start_async/3`, so the page stays
+  responsive and a failed call only changes what the advisor panel shows.
+  The page subscribes to path changes and to the LLM gateway status, so
+  other tabs and the outage switch update it live.
+  """
+
+  use LevelupWeb, :live_view
+
+  import LevelupWeb.PathComponents
+
+  alias Levelup.{Advisor, LLM, Planning, Profiles, Skills}
+  alias Levelup.Advisor.{Answer, Review}
+  alias Levelup.LLM.Gateway
+  alias Levelup.Profiles.Profile
+
+  @impl true
+  def mount(%{"id" => id}, _session, socket) do
+    profile = Profiles.get_profile!(id)
+
+    if connected?(socket) do
+      Planning.subscribe(profile)
+      Gateway.subscribe()
+    end
+
+    {:ok,
+     socket
+     |> assign(review: nil, review_reason: nil, chat: [], interpreting?: false)
+     |> assign(llm: Advisor.status())
+     |> load(profile)
+     |> maybe_interpret_goal()}
+  end
+
+  ## Loading
+
+  defp load(socket, %Profile{} = profile) do
+    goal = goal_or_nil(profile)
+    steps = if goal, do: ensure_steps(profile), else: []
+
+    socket
+    |> assign(
+      page_title: profile.name,
+      profile: profile,
+      goal: goal,
+      gap: gap_or_nil(profile),
+      steps: steps,
+      next_step: Planning.next_step(steps),
+      progress: Planning.progress(steps, profile.daily_minutes),
+      revisions: Planning.list_revisions(profile)
+    )
+    |> assign_add_options()
+  end
+
+  defp goal_or_nil(profile) do
+    case Profiles.goal(profile) do
+      {:ok, goal} -> goal
+      :error -> nil
+    end
+  end
+
+  defp gap_or_nil(profile) do
+    case Planning.gap(profile) do
+      {:ok, gap} -> gap
+      {:error, :no_goal} -> nil
+    end
+  end
+
+  defp ensure_steps(profile) do
+    case Planning.ensure_path(profile) do
+      {:ok, steps} -> steps
+      {:error, _reason} -> []
+    end
+  end
+
+  defp reload(socket), do: load(socket, Profiles.get_profile!(socket.assigns.profile.id))
+
+  defp assign_add_options(socket) do
+    taken =
+      MapSet.new(
+        Map.keys(Profiles.known_levels(socket.assigns.profile)) ++
+          if(socket.assigns.gap, do: Enum.map(socket.assigns.gap.items, & &1.skill_id), else: [])
+      )
+
+    options =
+      for skill <- Skills.list_skills(),
+          not MapSet.member?(taken, skill.id),
+          do: {skill.name, skill.id}
+
+    assign(socket, add_options: options)
+  end
+
+  # A free-text goal that hasn't been mapped to skills yet.
+  defp maybe_interpret_goal(
+         %{assigns: %{profile: %Profile{goal_kind: :custom, custom_targets: []} = profile}} =
+           socket
+       ) do
+    if connected?(socket) do
+      socket
+      |> assign(interpreting?: true)
+      |> start_async(:interpret, fn -> Advisor.interpret_goal(profile.goal_text) end)
+    else
+      socket
+    end
+  end
+
+  defp maybe_interpret_goal(socket), do: socket
+
+  ## Events: progress
+
+  @impl true
+  def handle_event(action, %{"step" => id}, socket)
+      when action in ~w(log_session complete skip reopen) do
+    profile = socket.assigns.profile
+    step = Planning.get_step!(profile, String.to_integer(id))
+
+    {:ok, _step} = step_action(action, profile, step)
+    {:noreply, reload(socket)}
+  end
+
+  ## Events: gap
+
+  def handle_event("gap_remove", %{"skill" => id}, socket),
+    do: adjust_gap(socket, String.to_integer(id), :remove, "Removed")
+
+  def handle_event("gap_add", %{"skill_id" => id}, socket) when id != "",
+    do: adjust_gap(socket, String.to_integer(id), :add, "Added")
+
+  def handle_event("gap_add", _params, socket), do: {:noreply, socket}
+
+  def handle_event("gap_restore", %{"skill" => id}, socket) do
+    skill_id = String.to_integer(id)
+    {:ok, profile} = Profiles.reset_gap_adjustment(socket.assigns.profile, skill_id)
+    replanned(socket, profile, "Put back #{Skills.skill_name(skill_id)}")
+  end
+
+  ## Events: advisor
+
+  def handle_event("review", _params, socket) do
+    profile = socket.assigns.profile
+    {:noreply, start_async(socket, :review, fn -> Advisor.review(profile) end)}
+  end
+
+  def handle_event("ask", %{"question" => question}, socket) do
+    case String.trim(question) do
+      "" ->
+        {:noreply, socket}
+
+      question ->
+        profile = socket.assigns.profile
+
+        entry = %{
+          id: System.unique_integer([:positive]),
+          question: question,
+          answer: nil,
+          reason: nil
+        }
+
+        {:noreply,
+         socket
+         |> update(:chat, &(&1 ++ [entry]))
+         |> start_async({:challenge, entry.id}, fn -> Advisor.challenge(profile, question) end)}
+    end
+  end
+
+  def handle_event("apply_order", %{"entry" => id}, socket) do
+    entry = Enum.find(socket.assigns.chat, &(&1.id == String.to_integer(id)))
+
+    with %{answer: %Answer{guard: :valid, proposed_order: order}} <- entry,
+         {:ok, result} <- Advisor.apply_order(socket.assigns.profile, order) do
+      {:noreply,
+       socket |> put_flash(:info, "New order applied. " <> describe_diff(result.diff)) |> reload()}
+    else
+      _ -> {:noreply, put_flash(socket, :error, "That order can't be applied any more.")}
+    end
+  end
+
+  def handle_event("set_fault", %{"fault" => value}, socket) do
+    :ok = Gateway.set_fault(Enum.find(Gateway.faults(), &(Atom.to_string(&1) == value)))
+    {:noreply, socket}
+  end
+
+  def handle_event("reset_llm", _params, socket) do
+    :ok = Gateway.reset()
+    {:noreply, socket}
+  end
+
+  defp step_action("log_session", profile, step), do: Planning.log_session(profile, step)
+  defp step_action("complete", profile, step), do: Planning.complete_step(profile, step)
+  defp step_action("skip", profile, step), do: Planning.skip_step(profile, step)
+  defp step_action("reopen", profile, step), do: Planning.reopen_step(profile, step)
+
+  defp adjust_gap(socket, skill_id, action, verb) do
+    case Profiles.adjust_gap(socket.assigns.profile, skill_id, action) do
+      {:ok, profile} ->
+        replanned(socket, profile, "#{verb} #{Skills.skill_name(skill_id)}")
+
+      {:error, _changeset} ->
+        {:noreply, put_flash(socket, :error, "That skill can't be changed.")}
+    end
+  end
+
+  defp replanned(socket, profile, reason) do
+    case Planning.replan(profile, reason) do
+      {:ok, %{diff: diff}} ->
+        {:noreply,
+         socket |> put_flash(:info, "Path updated. " <> describe_diff(diff)) |> load(profile)}
+
+      {:error, _reason} ->
+        {:noreply, load(socket, profile)}
+    end
+  end
+
+  ## Async results
+
+  @impl true
+  def handle_async(:review, {:ok, {:ok, %Review{} = review}}, socket),
+    do: {:noreply, socket |> assign(review: review, review_reason: nil) |> reload()}
+
+  def handle_async(:review, {:ok, {:fallback, %Review{} = review, reason}}, socket),
+    do: {:noreply, assign(socket, review: review, review_reason: reason)}
+
+  def handle_async(:review, {:ok, {:error, :no_goal}}, socket),
+    do: {:noreply, put_flash(socket, :error, "Pick a goal first.")}
+
+  def handle_async(:review, {:exit, reason}, socket),
+    do: {:noreply, assign(socket, review_reason: {:crashed, reason})}
+
+  def handle_async({:challenge, id}, {:ok, result}, socket) do
+    {answer, reason} =
+      case result do
+        {:ok, answer} ->
+          {answer, nil}
+
+        {:fallback, answer, reason} ->
+          {answer, reason}
+
+        {:error, :no_goal} ->
+          {%Answer{text: "Pick a goal first.", guard: :none, source: :engine}, nil}
+      end
+
+    {:noreply, update_entry(socket, id, answer: answer, reason: reason)}
+  end
+
+  def handle_async({:challenge, id}, {:exit, reason}, socket) do
+    answer = %Answer{text: "The question couldn't be answered.", guard: :none, source: :engine}
+    {:noreply, update_entry(socket, id, answer: answer, reason: {:crashed, reason})}
+  end
+
+  def handle_async(:interpret, {:ok, result}, socket) do
+    profile = socket.assigns.profile
+
+    with {status, targets, _reason} when status in [:ok, :fallback] <-
+           normalize_interpret(result),
+         {:ok, profile} <- Profiles.set_custom_goal(profile, profile.goal_text, targets),
+         {:ok, _result} <- Planning.replan(profile, "Mapped your goal to skills") do
+      {:noreply,
+       socket
+       |> assign(interpreting?: false)
+       |> put_flash(:info, interpret_message(status))
+       |> load(profile)}
+    else
+      _ ->
+        {:noreply,
+         socket
+         |> assign(interpreting?: false)
+         |> put_flash(
+           :error,
+           "No skills match that goal. Try naming a technology, or pick a role."
+         )}
+    end
+  end
+
+  def handle_async(:interpret, {:exit, _reason}, socket),
+    do:
+      {:noreply,
+       socket
+       |> assign(interpreting?: false)
+       |> put_flash(:error, "Your goal couldn't be mapped.")}
+
+  defp normalize_interpret({:ok, targets}), do: {:ok, targets, nil}
+  defp normalize_interpret(other), do: other
+
+  defp interpret_message(:ok), do: "The advisor mapped your goal to skills."
+
+  defp interpret_message(:fallback),
+    do: "The advisor wasn't available, so your goal was matched by skill names."
+
+  defp update_entry(socket, id, attrs) do
+    update(socket, :chat, fn chat ->
+      Enum.map(chat, fn
+        %{id: ^id} = entry -> Map.merge(entry, Map.new(attrs))
+        entry -> entry
+      end)
+    end)
+  end
+
+  ## PubSub
+
+  @impl true
+  def handle_info({:path_updated, _profile_id}, socket), do: {:noreply, reload(socket)}
+
+  def handle_info({:llm_status, status}, socket),
+    do:
+      {:noreply,
+       assign(socket, llm: Map.put(status, :configured?, socket.assigns.llm.configured?))}
+
+  ## Render
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div class="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <aside class="space-y-6 self-start lg:sticky lg:top-6">
+        <div>
+          <h1 class="font-display text-2xl font-bold leading-tight">{@profile.name}</h1>
+          <p :if={@goal} class="mt-1 text-slate">
+            Goal: <span class="font-semibold text-ink">{@goal.name}</span>
+          </p>
+          <p :if={!@goal && !@interpreting?} class="mt-1 text-alert">No goal yet.</p>
+          <p :if={@interpreting?} class="mt-1 text-slate" id="interpreting">
+            Mapping "{@profile.goal_text}" to skills…
+          </p>
+          <div class="mt-3 flex gap-4 text-sm font-semibold">
+            <.link navigate={~p"/profiles/#{@profile}/edit"} class="text-moss hover:underline">
+              Edit profile
+            </.link>
+            <.link href={~p"/profiles/#{@profile}/export"} class="text-moss hover:underline">
+              Export as Markdown
+            </.link>
+          </div>
+        </div>
+
+        <.progress_meter progress={@progress} />
+
+        <div :if={@next_step} class="rounded-xl bg-marker-soft p-4" id="next-step">
+          <p class="text-sm text-slate">Today, {@profile.daily_minutes} minutes on</p>
+          <p class="font-display text-xl font-bold">{skill(@next_step.skill_id)}</p>
+          <p class="text-sm">Session {@next_step.sessions_done + 1} of {@next_step.sessions}</p>
+          <button
+            type="button"
+            phx-click="log_session"
+            phx-value-step={@next_step.id}
+            class={["mt-3", action_class(:primary)]}
+          >
+            Log today's session
+          </button>
+        </div>
+
+        <div class="space-y-3 rounded-xl border border-rule bg-white p-4">
+          <h2 class="font-display text-lg font-bold">Advisor</h2>
+          <.advisor_status status={@llm} />
+          <form phx-change="set_fault" id="fault-form">
+            <label for="fault" class="block text-sm text-slate">Simulate an LLM outage</label>
+            <select id="fault" name="fault" class="mt-1 w-full rounded-md border-rule text-sm">
+              <option value="" selected={is_nil(@llm.fault)}>Off</option>
+              <option :for={fault <- Gateway.faults()} value={fault} selected={@llm.fault == fault}>
+                {fault_label(fault)}
+              </option>
+            </select>
+          </form>
+          <div :if={@llm.recent != []}>
+            <p class="text-sm text-slate">Recent calls</p>
+            <ul class="mt-1 space-y-1 text-sm">
+              <li :for={call <- Enum.take(@llm.recent, 4)} class="flex justify-between gap-2">
+                <span class={if call.result == :ok, do: "text-moss", else: "text-alert"}>
+                  {if call.result == :ok,
+                    do: "Answered",
+                    else: String.capitalize(LLM.describe(call.result))}
+                </span>
+                <span class="shrink-0 text-slate">{tries(call.attempts)}, {call.ms} ms</span>
+              </li>
+            </ul>
+          </div>
+          <button
+            :if={@llm.breaker != :closed}
+            type="button"
+            phx-click="reset_llm"
+            class={action_class(:quiet)}
+          >
+            Retry the advisor now
+          </button>
+        </div>
+      </aside>
+
+      <div class="space-y-12">
+        <section id="gap" aria-labelledby="gap-title">
+          <h2 id="gap-title" class="font-display text-2xl font-bold">Skills you need</h2>
+          <%= if @gap do %>
+            <p class="mt-1 text-slate">
+              {length(@gap.items)} to learn for this goal.
+              <span :if={@gap.covered != []}>
+                You already cover {Enum.map_join(@gap.covered, ", ", &skill/1)}.
+              </span>
+            </p>
+            <ul class="mt-4 grid gap-x-8 rounded-xl border border-rule bg-white px-5 pb-px lg:grid-cols-2">
+              <.gap_item :for={item <- @gap.items} item={item} />
+              <li :if={@gap.items == []} class="py-3 text-slate">
+                Nothing left to learn for this goal.
+              </li>
+            </ul>
+            <div :if={@gap.removed != []} class="mt-3 text-sm">
+              <span class="text-slate">You removed:</span>
+              <button
+                :for={id <- @gap.removed}
+                type="button"
+                phx-click="gap_restore"
+                phx-value-skill={id}
+                class="ml-2 rounded-md border border-rule px-2 py-0.5 hover:bg-slate-soft"
+              >
+                Put back {skill(id)}
+              </button>
+            </div>
+            <form phx-submit="gap_add" class="mt-4 flex flex-wrap items-end gap-2" id="gap-add-form">
+              <label class="text-sm">
+                <span class="block text-slate">Add a skill to learn</span>
+                <select name="skill_id" class="mt-1 rounded-md border-rule text-sm">
+                  <option value="">Pick a skill</option>
+                  <option :for={{name, id} <- @add_options} value={id}>{name}</option>
+                </select>
+              </label>
+              <button type="submit" class={action_class(:quiet)}>Add</button>
+            </form>
+          <% else %>
+            <p class="mt-2 text-slate">Choose a goal to see which skills you're missing.</p>
+          <% end %>
+        </section>
+
+        <section id="path" aria-labelledby="path-title">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="path-title" class="font-display text-2xl font-bold">Your path</h2>
+              <p class="mt-1 text-slate">
+                Each mark is one {@profile.daily_minutes}-minute session. Skills that others build on come first.
+              </p>
+            </div>
+            <button
+              :if={@steps != []}
+              type="button"
+              phx-click="review"
+              phx-disable-with="Reviewing…"
+              class={action_class(:primary)}
+              id="review-button"
+            >
+              Ask the advisor to review
+            </button>
+          </div>
+
+          <div :if={@review} id="review" class="mt-4 rounded-xl border border-moss bg-moss-soft p-4">
+            <p class="text-sm font-semibold">
+              {if @review.source == :llm, do: "Advisor review", else: "Built-in review"}
+            </p>
+            <p class="mt-1">{@review.summary}</p>
+            <p :if={@review_reason} class="mt-2 text-sm text-alert" id="review-fallback">
+              The advisor couldn't help this time ({LLM.describe(@review_reason)}), so this comes from Levelup's own rules.
+            </p>
+          </div>
+
+          <ol class="mt-6 space-y-3">
+            <.path_step
+              :for={{step, index} <- Enum.with_index(@steps, 1)}
+              step={step}
+              index={index}
+              next?={@next_step && step.id == @next_step.id}
+              skip_hint={skip_hint(@review, step.skill_id)}
+            />
+          </ol>
+          <p :if={@steps == [] and @goal} class="mt-4 text-slate">
+            No steps: you already have everything this goal needs.
+          </p>
+        </section>
+
+        <section id="ask" aria-labelledby="ask-title">
+          <h2 id="ask-title" class="font-display text-2xl font-bold">Question the order</h2>
+          <p class="mt-1 text-slate">
+            Ask why one skill comes before another. The advisor can suggest a new order; Levelup only
+            offers it if nothing is learned before what it builds on.
+          </p>
+          <ul class="mt-4 space-y-4">
+            <li
+              :for={entry <- @chat}
+              id={"ask-#{entry.id}"}
+              class="rounded-xl border border-rule bg-white p-4"
+            >
+              <p class="font-semibold">{entry.question}</p>
+              <p :if={!entry.answer} class="mt-2 text-slate">Thinking…</p>
+              <div :if={entry.answer} class="mt-2 space-y-2">
+                <p>{entry.answer.text}</p>
+                <p :if={entry.reason} class="text-sm text-alert">
+                  Answered by Levelup's rules: {LLM.describe(entry.reason)}.
+                </p>
+                <button
+                  :if={entry.answer.guard == :valid}
+                  type="button"
+                  phx-click="apply_order"
+                  phx-value-entry={entry.id}
+                  class={action_class(:primary)}
+                >
+                  Apply this order
+                </button>
+                <p
+                  :if={match?({:rejected, _}, entry.answer.guard)}
+                  class="rounded-md bg-marker-soft px-3 py-2 text-sm"
+                >
+                  The advisor suggested a new order, but Levelup kept yours: {elem(
+                    entry.answer.guard,
+                    1
+                  )}.
+                </p>
+              </div>
+            </li>
+          </ul>
+          <form phx-submit="ask" class="mt-4 flex gap-2" id="ask-form">
+            <label for="question" class="sr-only">Your question</label>
+            <input
+              id="question"
+              name="question"
+              type="text"
+              autocomplete="off"
+              placeholder="Why do I learn Python before RAG?"
+              class="min-w-0 flex-1 rounded-md border-rule"
+            />
+            <button type="submit" class={action_class(:primary)}>Ask</button>
+          </form>
+        </section>
+
+        <section id="history" aria-labelledby="history-title">
+          <h2 id="history-title" class="font-display text-2xl font-bold">How your path changed</h2>
+          <ul class="mt-2 divide-y divide-rule">
+            <.revision_item :for={revision <- @revisions} revision={revision} />
+          </ul>
+        </section>
+      </div>
+    </div>
+    """
+  end
+
+  defp tries(1), do: "1 try"
+  defp tries(n), do: "#{n} tries"
+
+  defp skip_hint(nil, _skill_id), do: nil
+
+  defp skip_hint(%Review{skips: skips}, skill_id) do
+    Enum.find_value(skips, fn
+      %{skill_id: ^skill_id, reason: reason} -> reason
+      _ -> nil
+    end)
+  end
+end

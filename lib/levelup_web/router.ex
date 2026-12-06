@@ -17,7 +17,11 @@ defmodule LevelupWeb.Router do
   scope "/", LevelupWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", HomeLive, :index
+    live "/profiles/new", ProfileLive.Form, :new
+    live "/profiles/:id", ProfileLive.Show, :show
+    live "/profiles/:id/edit", ProfileLive.Form, :edit
+    get "/profiles/:id/export", ExportController, :show
   end
 
   # Other scopes may use custom stacks.
