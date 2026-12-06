@@ -5,6 +5,9 @@ defmodule Levelup.LLM.Anthropic do
   Configured in `config/runtime.exs` from environment variables:
 
     * `ANTHROPIC_API_KEY` - required for Claude models
+    * `ANTHROPIC_WORKSPACE_ID` - only for keys that aren't scoped to a
+      workspace (for example keys linked to a user); sent as the
+      `anthropic-workspace-id` header
 
   The model comes from the gateway (`opts[:model]`).
 
@@ -13,6 +16,8 @@ defmodule Levelup.LLM.Anthropic do
   """
 
   @behaviour Levelup.LLM
+
+  require Logger
 
   alias Levelup.LLM
   alias Levelup.LLM.Request
@@ -43,7 +48,7 @@ defmodule Levelup.LLM.Anthropic do
         system: request.system,
         messages: Enum.map(request.messages, &%{role: &1.role, content: &1.content})
       },
-      headers: [{"x-api-key", api_key()}, {"anthropic-version", @api_version}],
+      headers: headers(),
       receive_timeout: Keyword.get(opts, :timeout, 20_000),
       retry: false
     ]
@@ -63,7 +68,12 @@ defmodule Levelup.LLM.Anthropic do
   end
 
   defp handle_response({:ok, %Req.Response{status: 200}}), do: {:error, :empty_response}
-  defp handle_response({:ok, %Req.Response{status: status}}), do: {:error, {:http, status}}
+
+  defp handle_response({:ok, %Req.Response{status: status, body: body}}) do
+    log_rejection(status, body)
+    {:error, {:http, status}}
+  end
+
   defp handle_response({:error, %Req.TransportError{reason: :timeout}}), do: {:error, :timeout}
 
   defp handle_response({:error, %Req.TransportError{reason: reason}}),
@@ -71,6 +81,23 @@ defmodule Levelup.LLM.Anthropic do
 
   defp handle_response({:error, exception}),
     do: {:error, {:transport, Exception.message(exception)}}
+
+  defp headers do
+    workspace =
+      case LLM.config(:anthropic_workspace_id) do
+        id when is_binary(id) and id != "" -> [{"anthropic-workspace-id", id}]
+        _none -> []
+      end
+
+    [{"x-api-key", api_key()}, {"anthropic-version", @api_version}] ++ workspace
+  end
+
+  # The provider's own explanation (never the key) helps tell a wrong key
+  # from a missing workspace or an empty balance.
+  defp log_rejection(status, %{"error" => %{"message" => message}}),
+    do: Logger.warning("Anthropic returned #{status}: #{message}")
+
+  defp log_rejection(_status, _body), do: :ok
 
   defp api_key, do: LLM.config(:anthropic_api_key)
 end

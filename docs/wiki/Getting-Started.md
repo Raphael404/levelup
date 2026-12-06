@@ -47,6 +47,7 @@ $env:OPENAI_API_KEY = "sk-..."               # Windows PowerShell
 | Variable | Purpose |
 |---|---|
 | `ANTHROPIC_API_KEY` | enables Claude models |
+| `ANTHROPIC_WORKSPACE_ID` | only for Anthropic keys not scoped to a workspace |
 | `OPENAI_API_KEY` | enables ChatGPT models |
 | `OPENAI_BASE_URL` | any OpenAI-compatible server, e.g. `http://localhost:11434/v1` (Ollama, no key) |
 | `LEVELUP_LLM_PROVIDER` | start with `anthropic` or `openai` |
@@ -60,4 +61,8 @@ Switch models at any time in the advisor panel.
   or re-run the installer.
 - **SQLite fails to compile on Windows:** a precompiled build is normally used. If
   not, install the Microsoft C++ Build Tools, or use WSL 2 or Docker.
+- **"The API key was rejected (401)":** the provider refused the key; the
+  server log shows the provider's reason. For Anthropic, a key linked to a user
+  (not to a workspace) also needs `ANTHROPIC_WORKSPACE_ID`, or create a workspace
+  key in the Console. Check the account has API credit.
 - **Port 4000 is busy:** `PORT=4001 mix phx.server`.
