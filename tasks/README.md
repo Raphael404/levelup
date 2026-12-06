@@ -31,7 +31,7 @@ tasks/
 | 005 | [Gap analysis](005-gap-analysis.md) | gap analysis | done |
 | 006 | [Learning path and progress](006-path-and-progress.md) | path, progress | done |
 | 007 | [LLM gateway](007-llm-gateway.md) | agent feature | done |
-| 008 | [Advisor](008-advisor.md) | agent feature | todo |
+| 008 | [Advisor](008-advisor.md) | agent feature | done |
 | 009 | [UI](009-ui.md) | all | todo |
 | 010 | [Docs and submission](010-submission.md) | submission | todo |
 

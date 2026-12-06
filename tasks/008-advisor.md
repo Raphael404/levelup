@@ -1,6 +1,6 @@
 # 008 · Advisor
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `feat/advisor`
 - **Capability:** agent feature
 - **Decisions:** D11
@@ -12,7 +12,7 @@ order, understand a free-text goal) and degrades to deterministic answers.
 
 ## Steps
 
-- [ ] embedded schemas for review / challenge / goal responses
-- [ ] `review/2`, `challenge/3`, `interpret_goal/1` with fallbacks
-- [ ] guarded reorder: reject moves that break prerequisites
-- [ ] tests with Mox (valid, malformed, hallucinated ids, outage)
+- [x] embedded schemas for review / challenge / goal responses
+- [x] `review/2`, `challenge/3`, `interpret_goal/1` with fallbacks
+- [x] guarded reorder: reject moves that break prerequisites
+- [x] tests with Mox (valid, malformed, hallucinated ids, outage)
