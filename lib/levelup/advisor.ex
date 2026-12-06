@@ -29,20 +29,27 @@ defmodule Levelup.Advisor do
   @type reason :: Levelup.LLM.error() | :invalid_output
   @type result(t) :: {:ok, t} | {:fallback, t, reason()}
 
+  # How many open steps one review writes notes for. Answer time grows with
+  # answer length, so the advisor works on what comes next; the rest of the
+  # path is context, and later steps get their notes when they come up.
+  @review_window 4
+
   @doc """
-  Reviews the open steps of the profile's path. On success, the notes are
-  stored on the steps (they survive replans).
+  Reviews the next #{@review_window} open steps of the profile's path, with
+  the rest of the path as context. On success, the notes are stored on the
+  steps (they survive replans).
   """
   @spec review(Profile.t()) :: result(Review.t()) | {:error, :no_goal}
   def review(%Profile{} = profile) do
     steps = profile |> Planning.list_steps() |> Enum.filter(&Step.open?/1)
+    {next, later} = Enum.split(steps, @review_window)
 
     with {:ok, goal} <- goal(profile) do
-      request = Prompts.review(profile, goal, steps)
+      request = Prompts.review(profile, goal, next, later)
 
       with {:ok, text} <- Gateway.complete(request),
            {:ok, parsed} <- Output.parse(text, Schemas.Review),
-           {:ok, review} <- sanitize_review(parsed, steps),
+           {:ok, review} <- sanitize_review(parsed, next),
            {:ok, _steps} <- Planning.put_advisor_content(profile, review.notes) do
         {:ok, review}
       else

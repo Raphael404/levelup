@@ -21,38 +21,44 @@ defmodule Levelup.Advisor.Prompts do
   ids you are given.
   """
 
-  @doc "Asks for a review of the open steps of a path."
-  @spec review(Profile.t(), Goal.t(), [Step.t()]) :: Request.t()
-  def review(profile, goal, steps) do
+  @doc """
+  Asks for notes on the `next` open steps. The `later` steps are sent by name
+  only, so the summary can speak to the whole path without the model writing
+  notes for all of it.
+  """
+  @spec review(Profile.t(), Goal.t(), [Step.t()], [Step.t()]) :: Request.t()
+  def review(profile, goal, next, later \\ []) do
     context = %{
       goal: goal_context(goal),
       known_skills: known_context(profile),
       daily_minutes: profile.daily_minutes,
-      path: Enum.map(steps, &step_context/1)
+      next_steps: Enum.map(next, &step_context/1),
+      later_steps: Enum.map(later, &Skills.skill_name(&1.skill_id))
     }
 
     request(
       """
-      Review this learning path.
+      Review the next steps of this learning path.
 
       #{Jason.encode!(context)}
 
-      For every step, write a focus (what to concentrate on, at most 2 sentences,
-      using what the learner already knows) and one concrete exercise that fits
-      in a few sessions. If the learner's experience makes a step skippable or
-      much shorter, add it to "skips" with a one-sentence reason. Write a summary
-      of at most 3 sentences about the path as a whole.
+      For every step in "next_steps", write a focus (what to concentrate on,
+      one or two short sentences, using what the learner already knows) and
+      one concrete exercise that fits in a few sessions. If the learner's
+      experience makes one of those steps skippable or much shorter, add it to
+      "skips" with a one-sentence reason. Write a summary of at most 2
+      sentences about the path as a whole, "later_steps" included.
 
       Return exactly:
       {"summary": "...", "steps": [{"skill_id": 1, "focus": "...", "exercise": "..."}], "skips": [{"skill_id": 1, "reason": "..."}]}
       """,
-      review_tokens(length(steps))
+      review_tokens(length(next))
     )
   end
 
   @doc """
   Token budget for a review: every step gets a focus and an exercise, so a
-  fixed budget cuts long paths off mid-answer.
+  fixed budget cuts long reviews off mid-answer.
 
       iex> Levelup.Advisor.Prompts.review_tokens(3)
       1500
