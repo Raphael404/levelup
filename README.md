@@ -5,6 +5,8 @@ current skills and a goal (a role, a project, a new stack, or your own words) an
 gives you a learning path you can work through in short daily sessions, with an
 AI advisor that keeps working even when the LLM doesn't.
 
+![Profile page: progress, next session, advisor status and the skills you need](docs/images/profile.png)
+
 **Stack: Elixir 1.17+ / OTP 27, Phoenix 1.7 with LiveView 1.0, Ecto with SQLite.**
 Built for the Proxify hackathon "Go beyond your stack" (distance: far, home stack
 TypeScript/React).
@@ -22,6 +24,10 @@ TypeScript/React).
 When the LLM is slow, failing, unconfigured or answers nonsense, every advisor
 feature falls back to deterministic answers built from the same skill graph, and the
 page says why. Try it with the **Simulate an LLM outage** switch on any profile page.
+
+| The path, one mark per session | Questioning the order during a simulated outage |
+|---|---|
+| ![Learning path with session ticks and a fallback review](docs/images/path.png) | ![Advisor answer from the skill graph while the circuit breaker is open](docs/images/advisor.png) |
 
 ## Run it locally
 
