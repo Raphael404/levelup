@@ -12,7 +12,8 @@ Ship the current change. $ARGUMENTS
 3. Write a Conventional Commits message per `docs/CONVENTIONS.md`:
    `<type>(<scope>): <imperative summary>`, an optional short body with the why,
    then trailers: one `Decision: Dn` line per decision this commit carries out
-   (check `.worklog/README.md`), and a `Co-Authored-By:` line for you.
+   (check `.worklog/README.md`). Never add a `Co-Authored-By:` line or any
+   agent attribution: the repository owner is the only author.
 4. Update the matching task file in `tasks/` (tick steps) in the same commit.
 5. Show me the message, then commit. Never use `--amend`, `--no-verify`,
    rebase or force-push.

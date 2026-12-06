@@ -80,6 +80,8 @@ The `elixir-idioms` skill (`.claude/skills/elixir-idioms/SKILL.md`) has examples
    - branches `feat/…`, `fix/…`, `chore/…`, `docs/…`, `test/…`, `refactor/…`
    - Conventional Commits subjects, `Decision: Dn` trailer when applicable
    - merge to `main` with `--no-ff`; never squash, rebase or force-push
+   - the repository owner is the only commit author: no `Co-Authored-By:`
+     trailers or "Generated with" lines for agents
 4. **Test first for the core.** Pure modules get unit tests before or with the
    code. LiveViews get at least one happy-path test.
 5. **Review.** Before merging, run the `elixir-reviewer` agent on the diff.
