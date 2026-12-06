@@ -85,11 +85,14 @@ defmodule LevelupWeb.ProfileLive.Form do
       </p>
 
       <.simple_form for={@form} id="profile-form" phx-change="validate" phx-submit="save">
-        <.input
-          field={@form[:name]}
-          label="Profile name"
-          placeholder="For example: Frontend to AI engineering"
-        />
+        <fieldset class="rounded-xl border border-rule bg-white p-5">
+          <legend class="px-1 font-display text-lg font-bold">Profile</legend>
+          <.input
+            field={@form[:name]}
+            label="Profile name"
+            placeholder="For example: Frontend to AI engineering"
+          />
+        </fieldset>
 
         <fieldset class="space-y-4 rounded-xl border border-rule bg-white p-5">
           <legend class="px-1 font-display text-lg font-bold">Where you want to go</legend>
