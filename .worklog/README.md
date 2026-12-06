@@ -140,6 +140,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** pending
 - **Looking back:** -
 
+### D9. One LLM gateway: supervised tasks, retries, circuit breaker, fault injection
+
+- **When:** day 3
+- **Area:** agent feature, architecture
+- **Context:** judges score "how well your agent feature works, including when an LLM call fails". LLM calls can hang, rate-limit, error, or return garbage.
+- **Options considered:** call the API from the advisor with Req's built-in retry; a GenServer that makes every call itself; a gateway process that only holds state while calls run in the caller through `Task.Supervisor`.
+- **Choice:** `Levelup.LLM` behaviour (Anthropic provider via Req, Mox mock in tests) behind `Levelup.LLM.Gateway`. The GenServer owns breaker state, fault switch and a recent-calls log; each call runs in `Task.Supervisor.async_nolink` + `Task.yield/2` with a timeout, transient errors are retried with backoff, 3 failures open the breaker for 30 s, then one probe is allowed. Status changes go out over PubSub; every call emits telemetry.
+- **Why:** this is what OTP is for: a hung request is killed, a crash stays in its task, and no caller waits on another. Req retries are off so the gateway sees every failure. Fault injection goes through the same code path as real failures, so the demo shows the real behaviour and tests cover it. Trade-off: breaker state is per node, fine for a single-node app.
+- **Agent's role:** I asked for "timeouts, retries and a circuit breaker the OTP way". The agent first logged every non-success as a warning, including a missing key; I had it log only real failures. I asked for the fault switch so the demo can show outages on demand.
+- **Commits:** pending
+- **Looking back:** -
+
+### D10. The app works without an API key
+
+- **When:** day 3
+- **Area:** agent feature, tooling
+- **Context:** judges run the app locally and may not want to paste a key; the brief forbids storing secrets.
+- **Options considered:** require `ANTHROPIC_API_KEY` to start; make the key optional and fall back to the deterministic engine.
+- **Choice:** the key is read from the environment at runtime only. Without it the provider answers `{:error, :no_api_key}`, which the breaker ignores, and the advisor falls back. `.env.example` documents the variables; `.env` is git-ignored and denied to the agent.
+- **Why:** every core capability works with zero setup, and the LLM is clearly an enhancement on top. Trade-off: the most impressive part of the demo needs a key, so the video is recorded with one.
+- **Agent's role:** agreed with the agent's proposal; I added the permission rule that stops the agent reading `.env`.
+- **Commits:** pending
+- **Looking back:** -
+
 ## Anything else
 
 Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.

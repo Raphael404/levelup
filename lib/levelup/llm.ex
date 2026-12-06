@@ -1,0 +1,88 @@
+defmodule Levelup.LLM do
+  @moduledoc """
+  The contract every LLM provider implements, and the shared types.
+
+  Nothing outside `Levelup.LLM.Gateway` calls a provider directly: the
+  gateway adds timeouts, retries, a circuit breaker and fault injection.
+  Tests swap the provider for `Levelup.LLM.Mock` (Mox), so the suite never
+  touches the network.
+  """
+
+  defmodule Request do
+    @moduledoc "A provider-neutral chat request."
+
+    @enforce_keys [:system, :messages]
+    defstruct [:system, :messages, max_tokens: 1_500]
+
+    @type message :: %{role: :user | :assistant, content: String.t()}
+    @type t :: %__MODULE__{system: String.t(), messages: [message()], max_tokens: pos_integer()}
+  end
+
+  @typedoc """
+  Why a call failed. Transient errors (`:timeout`, `{:http, 429}`,
+  `{:http, 5xx}`, `{:transport, _}`) are retried by the gateway.
+  """
+  @type error ::
+          :timeout
+          | :no_api_key
+          | :circuit_open
+          | :empty_response
+          | {:http, pos_integer()}
+          | {:transport, term()}
+          | {:crashed, term()}
+
+  @doc "Sends a request and returns the model's text."
+  @callback complete(Request.t(), keyword()) :: {:ok, String.t()} | {:error, error()}
+
+  @doc "True when the provider is configured (for example, an API key is set)."
+  @callback configured?() :: boolean()
+
+  @doc "The provider module from config."
+  @spec provider() :: module()
+  def provider, do: config(:provider, Levelup.LLM.Anthropic)
+
+  @doc "Reads a key from `config :levelup, Levelup.LLM`."
+  @spec config(atom(), term()) :: term()
+  def config(key, default \\ nil) do
+    :levelup
+    |> Application.get_env(__MODULE__, [])
+    |> Keyword.get(key, default)
+  end
+
+  @doc """
+  True for errors worth retrying.
+
+      iex> Levelup.LLM.transient?(:timeout)
+      true
+      iex> Levelup.LLM.transient?({:http, 503})
+      true
+      iex> Levelup.LLM.transient?({:http, 401})
+      false
+  """
+  @spec transient?(error()) :: boolean()
+  def transient?(:timeout), do: true
+  def transient?({:http, 429}), do: true
+  def transient?({:http, status}) when status >= 500, do: true
+  def transient?({:transport, _reason}), do: true
+  def transient?(_error), do: false
+
+  @doc "A short human explanation of an error, safe to show in the UI."
+  @spec describe(error() | atom()) :: String.t()
+  def describe(:timeout), do: "the model took too long to answer"
+  def describe(:no_api_key), do: "no API key is configured"
+
+  def describe(:circuit_open),
+    do: "the model failed several times, so calls are paused for a moment"
+
+  def describe(:empty_response), do: "the model returned an empty answer"
+  def describe(:invalid_output), do: "the model's answer didn't match the expected format"
+  def describe({:http, 429}), do: "the model is rate limited"
+
+  def describe({:http, status}) when status >= 500,
+    do: "the model service had an error (#{status})"
+
+  def describe({:http, status}), do: "the model rejected the request (#{status})"
+  def describe({:transport, _}), do: "the model couldn't be reached"
+  def describe({:crashed, _}), do: "the request crashed"
+  def describe(_other), do: "something went wrong"
+end

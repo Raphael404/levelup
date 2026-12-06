@@ -1,0 +1,75 @@
+defmodule Levelup.LLM.AnthropicTest do
+  # Changes application env, so not async.
+  use ExUnit.Case, async: false
+
+  alias Levelup.LLM.{Anthropic, Request}
+
+  doctest Levelup.LLM
+
+  @request %Request{
+    system: "Be brief.",
+    messages: [%{role: :user, content: "Hi"}],
+    max_tokens: 50
+  }
+
+  setup do
+    original = Application.get_env(:levelup, Levelup.LLM)
+
+    Application.put_env(
+      :levelup,
+      Levelup.LLM,
+      Keyword.merge(original, api_key: "test-key", req_options: [plug: {Req.Test, Anthropic}])
+    )
+
+    on_exit(fn -> Application.put_env(:levelup, Levelup.LLM, original) end)
+  end
+
+  test "sends a Messages API request and joins the text blocks" do
+    Req.Test.stub(Anthropic, fn conn ->
+      assert ["test-key"] = Plug.Conn.get_req_header(conn, "x-api-key")
+      {:ok, body, conn} = Plug.Conn.read_body(conn)
+
+      assert %{"system" => "Be brief.", "max_tokens" => 50, "messages" => [%{"role" => "user"}]} =
+               Jason.decode!(body)
+
+      Req.Test.json(conn, %{
+        "content" => [%{"type" => "text", "text" => "Hel"}, %{"type" => "text", "text" => "lo"}]
+      })
+    end)
+
+    assert {:ok, "Hello"} = Anthropic.complete(@request)
+  end
+
+  test "maps HTTP errors" do
+    Req.Test.stub(
+      Anthropic,
+      &(&1 |> Plug.Conn.put_status(529) |> Req.Test.json(%{"error" => "overloaded"}))
+    )
+
+    assert {:error, {:http, 529}} = Anthropic.complete(@request)
+  end
+
+  test "maps transport errors" do
+    Req.Test.stub(Anthropic, &Req.Test.transport_error(&1, :timeout))
+    assert {:error, :timeout} = Anthropic.complete(@request)
+
+    Req.Test.stub(Anthropic, &Req.Test.transport_error(&1, :econnrefused))
+    assert {:error, {:transport, :econnrefused}} = Anthropic.complete(@request)
+  end
+
+  test "treats an answer without text as empty" do
+    Req.Test.stub(Anthropic, &Req.Test.json(&1, %{"content" => []}))
+    assert {:error, :empty_response} = Anthropic.complete(@request)
+  end
+
+  test "refuses to call without an API key" do
+    Application.put_env(
+      :levelup,
+      Levelup.LLM,
+      Keyword.put(Application.get_env(:levelup, Levelup.LLM), :api_key, nil)
+    )
+
+    refute Anthropic.configured?()
+    assert {:error, :no_api_key} = Anthropic.complete(@request)
+  end
+end

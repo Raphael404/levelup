@@ -20,6 +20,17 @@ if System.get_env("PHX_SERVER") do
   config :levelup, LevelupWeb.Endpoint, server: true
 end
 
+if config_env() != :test do
+  llm = Application.get_env(:levelup, Levelup.LLM, [])
+
+  config :levelup,
+         Levelup.LLM,
+         Keyword.merge(llm,
+           api_key: System.get_env("ANTHROPIC_API_KEY"),
+           model: System.get_env("LEVELUP_LLM_MODEL", Keyword.get(llm, :model))
+         )
+end
+
 if config_env() == :prod do
   database_path =
     System.get_env("DATABASE_PATH") ||

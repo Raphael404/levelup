@@ -18,6 +18,17 @@ config :levelup, LevelupWeb.Endpoint,
     System.get_env("SECRET_KEY_BASE", Base.encode64(:crypto.strong_rand_bytes(48))),
   server: false
 
+# Tests never call a real model: the provider is a Mox mock and the
+# timings are shortened so failure paths run fast.
+config :levelup, Levelup.LLM,
+  provider: Levelup.LLM.Mock,
+  timeout: 200,
+  fault_timeout: 50,
+  backoff_ms: 1,
+  cooldown_ms: 100,
+  max_attempts: 2,
+  failure_threshold: 3
+
 # Print only warnings and errors during test
 config :logger, level: :warning
 
