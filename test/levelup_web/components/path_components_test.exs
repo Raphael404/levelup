@@ -3,6 +3,8 @@ defmodule LevelupWeb.PathComponentsTest do
 
   alias LevelupWeb.PathComponents
 
+  doctest LevelupWeb.PathComponents, only: [upcase_first: 1]
+
   describe "describe_diff/1" do
     test "keeps skill names as written" do
       assert PathComponents.describe_diff(%{added: [92], removed: [], moved: []}) == "Added SQL."
