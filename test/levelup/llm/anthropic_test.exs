@@ -94,6 +94,18 @@ defmodule Levelup.LLM.AnthropicTest do
     assert {:error, {:transport, :econnrefused}} = Anthropic.complete(@request)
   end
 
+  test "reports an answer cut off by the token limit" do
+    Req.Test.stub(
+      Anthropic,
+      &Req.Test.json(&1, %{
+        "content" => [%{"type" => "text", "text" => ~s({"summary": "Half)}],
+        "stop_reason" => "max_tokens"
+      })
+    )
+
+    assert {:error, :truncated} = Anthropic.complete(@request)
+  end
+
   test "treats an answer without text as empty" do
     Req.Test.stub(Anthropic, &Req.Test.json(&1, %{"content" => []}))
     assert {:error, :empty_response} = Anthropic.complete(@request)

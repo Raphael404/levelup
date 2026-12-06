@@ -9,6 +9,7 @@ defmodule Levelup.LLMTest do
       assert LLM.describe(:no_api_key) =~ "no API key"
       assert LLM.describe(:circuit_open) =~ "paused"
       assert LLM.describe(:empty_response) =~ "empty"
+      assert LLM.describe(:truncated) =~ "cut off"
       assert LLM.describe(:invalid_output) =~ "format"
       assert LLM.describe({:http, 429}) =~ "rate limited"
       assert LLM.describe({:http, 503}) =~ "(503)"

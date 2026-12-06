@@ -31,21 +31,38 @@ defmodule Levelup.Advisor.Prompts do
       path: Enum.map(steps, &step_context/1)
     }
 
-    request("""
-    Review this learning path.
+    request(
+      """
+      Review this learning path.
 
-    #{Jason.encode!(context)}
+      #{Jason.encode!(context)}
 
-    For every step, write a focus (what to concentrate on, at most 2 sentences,
-    using what the learner already knows) and one concrete exercise that fits
-    in a few sessions. If the learner's experience makes a step skippable or
-    much shorter, add it to "skips" with a one-sentence reason. Write a summary
-    of at most 3 sentences about the path as a whole.
+      For every step, write a focus (what to concentrate on, at most 2 sentences,
+      using what the learner already knows) and one concrete exercise that fits
+      in a few sessions. If the learner's experience makes a step skippable or
+      much shorter, add it to "skips" with a one-sentence reason. Write a summary
+      of at most 3 sentences about the path as a whole.
 
-    Return exactly:
-    {"summary": "...", "steps": [{"skill_id": 1, "focus": "...", "exercise": "..."}], "skips": [{"skill_id": 1, "reason": "..."}]}
-    """)
+      Return exactly:
+      {"summary": "...", "steps": [{"skill_id": 1, "focus": "...", "exercise": "..."}], "skips": [{"skill_id": 1, "reason": "..."}]}
+      """,
+      review_tokens(length(steps))
+    )
   end
+
+  @doc """
+  Token budget for a review: every step gets a focus and an exercise, so a
+  fixed budget cuts long paths off mid-answer.
+
+      iex> Levelup.Advisor.Prompts.review_tokens(3)
+      1500
+      iex> Levelup.Advisor.Prompts.review_tokens(12)
+      3000
+      iex> Levelup.Advisor.Prompts.review_tokens(40)
+      6000
+  """
+  @spec review_tokens(non_neg_integer()) :: pos_integer()
+  def review_tokens(step_count), do: (600 + 200 * step_count) |> max(1_500) |> min(6_000)
 
   @doc "Asks the advisor to answer a question about the order of the path."
   @spec challenge(Profile.t(), Goal.t(), [Step.t()], String.t()) :: Request.t()

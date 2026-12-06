@@ -102,6 +102,19 @@ defmodule Levelup.LLM.OpenAITest do
     assert {:error, :empty_response} = OpenAI.complete(@request)
   end
 
+  test "reports an answer cut off by the token limit" do
+    Req.Test.stub(
+      OpenAI,
+      &Req.Test.json(&1, %{
+        "choices" => [
+          %{"message" => %{"content" => ~s({"summary": "Half)}, "finish_reason" => "length"}
+        ]
+      })
+    )
+
+    assert {:error, :truncated} = OpenAI.complete(@request)
+  end
+
   test "refuses to call without a key or base URL" do
     put_config(openai_api_key: nil, openai_base_url: nil)
 
