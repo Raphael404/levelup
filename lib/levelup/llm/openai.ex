@@ -16,6 +16,8 @@ defmodule Levelup.LLM.OpenAI do
 
   @behaviour Levelup.LLM
 
+  require Logger
+
   alias Levelup.LLM
   alias Levelup.LLM.Request
 
@@ -78,7 +80,12 @@ defmodule Levelup.LLM.OpenAI do
   end
 
   defp handle_response({:ok, %Req.Response{status: 200}}), do: {:error, :empty_response}
-  defp handle_response({:ok, %Req.Response{status: status}}), do: {:error, {:http, status}}
+
+  defp handle_response({:ok, %Req.Response{status: status, body: body}}) do
+    log_rejection(status, body)
+    {:error, {:http, status}}
+  end
+
   defp handle_response({:error, %Req.TransportError{reason: :timeout}}), do: {:error, :timeout}
 
   defp handle_response({:error, %Req.TransportError{reason: reason}}),
@@ -86,6 +93,13 @@ defmodule Levelup.LLM.OpenAI do
 
   defp handle_response({:error, exception}),
     do: {:error, {:transport, Exception.message(exception)}}
+
+  # The provider's own explanation (never the key) helps tell a wrong key
+  # from a missing project, quota or model access.
+  defp log_rejection(status, %{"error" => %{"message" => message}}),
+    do: Logger.warning("OpenAI returned #{status}: #{message}")
+
+  defp log_rejection(_status, _body), do: :ok
 
   defp auth_headers do
     if present?(api_key()), do: [{"authorization", "Bearer " <> api_key()}], else: []

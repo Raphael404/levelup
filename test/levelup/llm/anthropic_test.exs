@@ -43,6 +43,40 @@ defmodule Levelup.LLM.AnthropicTest do
     assert {:ok, "Hello"} = Anthropic.complete(@request, model: "claude-sonnet-5-5")
   end
 
+  test "sends the workspace header when one is configured" do
+    Application.put_env(
+      :levelup,
+      Levelup.LLM,
+      Keyword.put(Application.get_env(:levelup, Levelup.LLM), :anthropic_workspace_id, "wrkspc_1")
+    )
+
+    Req.Test.stub(Anthropic, fn conn ->
+      assert ["wrkspc_1"] = Plug.Conn.get_req_header(conn, "anthropic-workspace-id")
+      Req.Test.json(conn, %{"content" => [%{"type" => "text", "text" => "ok"}]})
+    end)
+
+    assert {:ok, "ok"} = Anthropic.complete(@request)
+  end
+
+  @tag :capture_log
+  test "logs the provider's reason for a rejected key" do
+    Req.Test.stub(Anthropic, fn conn ->
+      conn
+      |> Plug.Conn.put_status(401)
+      |> Req.Test.json(%{
+        "error" => %{"type" => "authentication_error", "message" => "invalid x-api-key"}
+      })
+    end)
+
+    log =
+      ExUnit.CaptureLog.capture_log(fn ->
+        assert {:error, {:http, 401}} = Anthropic.complete(@request)
+      end)
+
+    assert log =~ "Anthropic returned 401: invalid x-api-key"
+    refute log =~ "test-key"
+  end
+
   test "maps HTTP errors" do
     Req.Test.stub(
       Anthropic,

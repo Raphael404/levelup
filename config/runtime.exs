@@ -43,6 +43,7 @@ if config_env() != :test do
          Levelup.LLM,
          Keyword.merge(llm,
            anthropic_api_key: env.("ANTHROPIC_API_KEY"),
+           anthropic_workspace_id: env.("ANTHROPIC_WORKSPACE_ID"),
            openai_api_key: env.("OPENAI_API_KEY"),
            openai_base_url: env.("OPENAI_BASE_URL"),
            default_provider: default_provider,
