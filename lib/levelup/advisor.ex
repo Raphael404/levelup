@@ -34,15 +34,19 @@ defmodule Levelup.Advisor do
   # path is context, and later steps get their notes when they come up.
   @review_window 4
 
+  @typedoc "`:next` reviews the next #{@review_window} open steps (fast), `:all` every open step."
+  @type scope :: :next | :all
+
   @doc """
-  Reviews the next #{@review_window} open steps of the profile's path, with
-  the rest of the path as context. On success, the notes are stored on the
-  steps (they survive replans).
+  Reviews the open steps of the profile's path. With scope `:next` (the
+  default) only the next #{@review_window} get notes and the rest of the path
+  is context; `:all` writes notes for every open step and takes longer. On
+  success, the notes are stored on the steps (they survive replans).
   """
-  @spec review(Profile.t()) :: result(Review.t()) | {:error, :no_goal}
-  def review(%Profile{} = profile) do
+  @spec review(Profile.t(), scope()) :: result(Review.t()) | {:error, :no_goal}
+  def review(%Profile{} = profile, scope \\ :next) when scope in [:next, :all] do
     steps = profile |> Planning.list_steps() |> Enum.filter(&Step.open?/1)
-    {next, later} = Enum.split(steps, @review_window)
+    {next, later} = if scope == :all, do: {steps, []}, else: Enum.split(steps, @review_window)
 
     with {:ok, goal} <- goal(profile) do
       request = Prompts.review(profile, goal, next, later)

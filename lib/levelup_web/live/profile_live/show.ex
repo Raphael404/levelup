@@ -32,6 +32,7 @@ defmodule LevelupWeb.ProfileLive.Show do
         review: nil,
         review_reason: nil,
         reviewing?: false,
+        review_scope: :next,
         chat: [],
         ask_form: empty_ask_form(),
         interpreting?: false
@@ -50,6 +51,8 @@ defmodule LevelupWeb.ProfileLive.Show do
       {:ok, assign(socket, loading?: true)}
     end
   end
+
+  defp open_count(steps), do: Enum.count(steps, &Step.open?/1)
 
   defp empty_ask_form, do: to_form(%{"question" => ""})
 
@@ -161,13 +164,14 @@ defmodule LevelupWeb.ProfileLive.Show do
   def handle_event("review", _params, %{assigns: %{reviewing?: true}} = socket),
     do: {:noreply, socket}
 
-  def handle_event("review", _params, socket) do
+  def handle_event("review", params, socket) do
     profile = socket.assigns.profile
+    scope = if params["scope"] == "all", do: :all, else: :next
 
     {:noreply,
      socket
-     |> assign(reviewing?: true)
-     |> start_async(:review, fn -> Advisor.review(profile) end)}
+     |> assign(reviewing?: true, review_scope: scope)
+     |> start_async(:review, fn -> Advisor.review(profile, scope) end)}
   end
 
   def handle_event("ask", %{"question" => question}, socket) do
@@ -556,21 +560,45 @@ defmodule LevelupWeb.ProfileLive.Show do
                 Each mark is one {@profile.daily_minutes}-minute session. Skills that others build on come first.
               </p>
             </div>
-            <button
-              :if={@steps != []}
-              type="button"
-              phx-click="review"
-              disabled={@reviewing?}
-              aria-busy={to_string(@reviewing?)}
-              class={[
-                "inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-80",
-                action_class(:primary)
-              ]}
-              id="review-button"
-            >
-              <.spinner :if={@reviewing?} />
-              {if @reviewing?, do: "Reviewing…", else: "Ask the advisor to review"}
-            </button>
+            <div :if={open_count(@steps) > 0} class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                phx-click="review"
+                phx-value-scope="next"
+                disabled={@reviewing?}
+                aria-busy={to_string(@reviewing? and @review_scope == :next)}
+                class={[
+                  "inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-80",
+                  action_class(:primary)
+                ]}
+                id="review-button"
+              >
+                <.spinner :if={@reviewing? and @review_scope == :next} />
+                {if @reviewing? and @review_scope == :next,
+                  do: "Reviewing…",
+                  else: "Review next #{min(open_count(@steps), 4)} steps"}
+              </button>
+              <button
+                :if={open_count(@steps) > 4}
+                type="button"
+                phx-click="review"
+                phx-value-scope="all"
+                disabled={@reviewing?}
+                aria-busy={to_string(@reviewing? and @review_scope == :all)}
+                title="Advice for every step. Takes longer."
+                class={[
+                  "inline-flex items-center gap-2 disabled:cursor-wait disabled:opacity-80",
+                  "bg-white",
+                  action_class(:quiet)
+                ]}
+                id="review-all-button"
+              >
+                <.spinner :if={@reviewing? and @review_scope == :all} />
+                {if @reviewing? and @review_scope == :all,
+                  do: "Reviewing…",
+                  else: "Review whole path"}
+              </button>
+            </div>
           </div>
 
           <div
@@ -578,7 +606,11 @@ defmodule LevelupWeb.ProfileLive.Show do
             id="review-pending"
             class="mt-4 space-y-3 rounded-xl border border-moss bg-moss-soft p-4"
           >
-            <p class="text-sm font-semibold">The advisor is reading your path…</p>
+            <p class="text-sm font-semibold">
+              {if @review_scope == :all,
+                do: "The advisor is reading your whole path. This takes a little longer…",
+                else: "The advisor is reading your next steps…"}
+            </p>
             <.text_skeleton lines={3} on_tint />
           </div>
 

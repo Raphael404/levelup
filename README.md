@@ -19,7 +19,7 @@ TypeScript/React).
 | **Gap analysis** from the organisers' skill graph, with reasons; add or remove skills | "Skills you need" | `Levelup.Planning.Gap` |
 | **Learning path** that never puts a skill before what it builds on | "Your path" | `Levelup.Planning.Path` |
 | **Progress check**: sessions, next step, finish date, and what changed when the path changes | Side rail, step buttons, "How your path changed" | `Levelup.Planning` |
-| **Agent feature**: path review, "why this order?" with a guarded reorder, free-text goals, on Claude or ChatGPT | "Ask the advisor to review", "Question the order", model picker | `Levelup.Advisor`, `Levelup.LLM.Gateway` |
+| **Agent feature**: path review, "why this order?" with a guarded reorder, free-text goals, on Claude or ChatGPT | "Review next 4 steps" / "Review whole path", "Question the order", model picker | `Levelup.Advisor`, `Levelup.LLM.Gateway` |
 
 When the LLM is slow, failing, unconfigured or answers nonsense, every advisor
 feature falls back to deterministic answers built from the same skill graph, and the

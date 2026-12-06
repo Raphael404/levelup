@@ -60,6 +60,31 @@ defmodule LevelupWeb.ProfileLiveTest do
     end
   end
 
+  describe "review scope" do
+    test "reviews the next steps by default, or the whole path on request", %{conn: conn} do
+      profile = profile_fixture()
+      test_pid = self()
+
+      stub(Levelup.LLM.Mock, :complete, fn request, _ ->
+        [%{content: prompt}] = request.messages
+        send(test_pid, {:later_steps, prompt =~ ~s("later_steps":[])})
+        {:error, {:http, 503}}
+      end)
+
+      {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
+      assert has_element?(view, "#review-button", "Review next 4 steps")
+
+      view |> element("#review-button") |> render_click()
+      assert_receive {:later_steps, false}, @async_timeout
+      render_async(view, @async_timeout)
+
+      html = view |> element("#review-all-button") |> render_click()
+      assert html =~ "whole path"
+      assert_receive {:later_steps, true}, @async_timeout
+      render_async(view, @async_timeout)
+    end
+  end
+
   describe "home" do
     test "lists profiles with progress", %{conn: conn} do
       profile = profile_fixture()
