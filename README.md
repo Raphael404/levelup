@@ -100,7 +100,8 @@ mix precommit    # warnings as errors, format check, credo --strict, tests
   schemas, unknown skill ids are dropped, and a proposed reorder is only offered if it
   keeps every prerequisite.
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions and their
+More detail: the [wiki](https://github.com/Raphael404/levelup/wiki) (generated
+from [docs/wiki/](docs/wiki/)) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Decisions and their
 commits: [.worklog/README.md](.worklog/README.md).
 
 ## How it was built
