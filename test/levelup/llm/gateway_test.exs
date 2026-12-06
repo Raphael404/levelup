@@ -2,6 +2,8 @@ defmodule Levelup.LLM.GatewayTest do
   # The gateway is one named process shared by the app, so these run serially.
   use ExUnit.Case, async: false
 
+  @moduletag :capture_log
+
   import Mox
 
   alias Levelup.LLM.{Gateway, Request}
