@@ -2,8 +2,9 @@
 
 Levelup turns a developer's current skills and a goal (a role, a project, a new
 stack, or their own words) into a learning path they can work through in short
-daily sessions. An AI advisor reviews the path, argues about its order and maps
-free-text goals to skills, and the app keeps working when the model doesn't.
+daily sessions. An AI advisor (Claude or ChatGPT, your choice) reviews the
+path, argues about its order and maps free-text goals to skills, and the app
+keeps working when the model doesn't.
 
 Built in **Elixir, Phoenix LiveView, Ecto and SQLite** for the Proxify hackathon
 "Go beyond your stack".

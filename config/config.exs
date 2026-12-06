@@ -44,12 +44,20 @@ config :tailwind,
     cd: Path.expand("../assets", __DIR__)
   ]
 
-# LLM used by the advisor. The API key is read at runtime (config/runtime.exs)
-# and never stored in the repo. Without a key the app runs on its
-# deterministic engine.
+# LLMs used by the advisor. API keys are read at runtime (config/runtime.exs)
+# and never stored in the repo. Without any key the app runs on its
+# deterministic engine. Models are {provider, id, label}; the advisor panel
+# lists the ones whose provider is configured.
 config :levelup, Levelup.LLM,
-  provider: Levelup.LLM.Anthropic,
-  model: "claude-haiku-5-5",
+  providers: [anthropic: Levelup.LLM.Anthropic, openai: Levelup.LLM.OpenAI],
+  models: [
+    {:anthropic, "claude-haiku-5-5", "Claude Haiku 5.5 (fast)"},
+    {:anthropic, "claude-sonnet-5-5", "Claude Sonnet 5.5"},
+    {:anthropic, "claude-opus-5-5", "Claude Opus 5.5 (most capable)"},
+    {:openai, "gpt-5-mini", "GPT-5 mini (fast)"},
+    {:openai, "gpt-5", "GPT-5"},
+    {:openai, "gpt-4.1-mini", "GPT-4.1 mini"}
+  ],
   timeout: 20_000,
   max_attempts: 2,
   backoff_ms: 250,

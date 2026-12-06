@@ -12,11 +12,10 @@ Each decision has an ID; commits that carry it out end with a `Decision: Dn` tra
 | Stack you built in | Elixir 1.17 / OTP 27, Phoenix 1.7 + LiveView 1.0, Ecto + SQLite |
 | Interface (API, CLI, UI, other) | Web UI (Phoenix LiveView) |
 | Coding agent(s) and model(s) | Claude (Opus 5.5) as a cloud agent for setup and first build; Claude Code for later work |
-| LLM used in the agent feature | Anthropic Claude via the Messages API (model configurable, default `claude-haiku-5-5`) |
+| LLM used in the agent feature | Anthropic Claude or OpenAI ChatGPT (picked in the app; any OpenAI-compatible server) |
 | Extensions built, if any | see "Anything else" |
 
 ## Decisions
-
 
 ### D1. Build in Elixir with Phoenix LiveView, not Rust
 
@@ -174,25 +173,22 @@ Each decision has an ID; commits that carry it out end with a `Decision: Dn` tra
 - **Commits:** see `git log --grep="Decision: D13"`. CI later caught flaky timings on slow runners (SQLite busy, async waits); fixed with a busy timeout and explicit waits.
 - **Looking back:** Same.
 
+### D14. Several LLM providers behind one behaviour, with a model picker
+
+- **When:** day 3
+- **Area:** agent feature
+- **Context:** judges may have an OpenAI key and no Anthropic key, and a learner may want a cheaper or stronger model.
+- **Options considered:** Anthropic only; one module per vendor SDK; one OpenAI-compatible provider next to Anthropic, chosen through config and a runtime selection.
+- **Choice:** `Levelup.LLM.OpenAI` beside `Levelup.LLM.Anthropic`, a model catalogue in config (`{provider, id, label}`), the selected model held by the gateway, and a picker in the advisor panel that suggests switching when calls keep failing.
+- **Why:** the behaviour made this one module and a config list; retries, breaker, validation and fallbacks apply unchanged. An OpenAI-compatible base URL also covers Ollama, so the advisor can run on a local model. Trade-off: the selection is per server run, not saved per learner.
+- **Agent's role:** I asked for ChatGPT next to Claude and for users to change the model. The agent found that SQLite sandbox transactions made async database tests deadlock under load, which explained the earlier "Database busy" flakes; those tests now run serially.
+- **Commits:** see `git log --grep="Decision: D14"`
+- **Looking back:** Same.
+
 ## Anything else
 
-**How it was built.** The rules, plan and first full build were done with Claude as a cloud
-coding agent in one long session on day 3 (after kick-off), working branch by branch with
-`--no-ff` merges, so commit times cluster on that day. Later changes were made in Claude Code
-with the repo's own `.claude/` setup. Each task file in `tasks/` shows the plan before the code.
+**How it was built.** Rules, plan and first build were done with Claude as a cloud coding agent on day 3 (after kick-off), branch by branch with `--no-ff` merges, so commit times cluster on that day. Later work used Claude Code with the repo's `.claude/` setup; `tasks/` shows each plan before its code.
 
-**Extensions** (beyond the five core capabilities):
+**Extensions:** free-text goals; skill transfer ("skip what you know"); daily sessions that survive missed days; path revision history; guarded advisor reorders; Claude or ChatGPT with an in-app model picker; LLM outage simulator; live updates across tabs; Markdown export; Docker and scripts for macOS, Linux and Windows.
 
-- Free-text goals mapped to graph skills by the advisor, with a keyword fallback
-- "Skip what you know": transfer from a known sibling skill halves a step, and fluency in a
-  child skill implies its parents
-- Daily time budget: steps cut into sessions; a missed day moves the finish date instead of
-  piling up work
-- Path revision history with added / removed / moved skills and the reason
-- "Question the order": the advisor can propose a reorder, applied only if it keeps prerequisites
-- LLM outage simulator (timeout, HTTP 503, malformed output) wired through the real failure path
-- Live updates across tabs (PubSub) and Markdown export of the path
-
-**Known limitations.** Single user, no accounts. The breaker state is per node. Goal templates
-are hand-curated in `priv/data/goals.json`. Estimates are rules of thumb (hours per level), not
-measured.
+**Known limitations.** Single user, no accounts; breaker state and model choice are per node; goals are hand-curated in `priv/data/goals.json`; estimates are rules of thumb.

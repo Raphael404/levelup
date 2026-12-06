@@ -15,6 +15,9 @@ mix precommit       # warnings as errors, format check, credo --strict, tests
 
 Failure modes tested for the LLM: timeout, HTTP 500/503/529, 429 then success,
 crash, malformed JSON, wrong shape, invented skill ids, circuit open, no key.
+Both providers are tested against stubbed HTTP (`Req.Test`), including an
+OpenAI-compatible server without a key, and model switching is tested in the
+gateway and in the UI.
 
 ## CI (`.github/workflows/ci.yml`)
 

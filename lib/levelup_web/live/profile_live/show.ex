@@ -14,7 +14,7 @@ defmodule LevelupWeb.ProfileLive.Show do
 
   alias Levelup.{Advisor, LLM, Planning, Profiles, Skills}
   alias Levelup.Advisor.{Answer, Review}
-  alias Levelup.LLM.Gateway
+  alias Levelup.LLM.{Gateway, Models}
   alias Levelup.Profiles.Profile
 
   @impl true
@@ -182,6 +182,13 @@ defmodule LevelupWeb.ProfileLive.Show do
     {:noreply, socket}
   end
 
+  def handle_event("select_model", %{"model" => id}, socket) do
+    case Advisor.select_model(id) do
+      :ok -> {:noreply, socket}
+      {:error, _reason} -> {:noreply, put_flash(socket, :error, "That model isn't available.")}
+    end
+  end
+
   def handle_event("reset_llm", _params, socket) do
     :ok = Gateway.reset()
     {:noreply, socket}
@@ -302,10 +309,10 @@ defmodule LevelupWeb.ProfileLive.Show do
   @impl true
   def handle_info({:path_updated, _profile_id}, socket), do: {:noreply, reload(socket)}
 
-  def handle_info({:llm_status, status}, socket),
-    do:
-      {:noreply,
-       assign(socket, llm: Map.put(status, :configured?, socket.assigns.llm.configured?))}
+  # The broadcast carries the gateway state; Advisor.status/0 adds which
+  # models are configured, which only this side can check.
+  def handle_info({:llm_status, _status}, socket),
+    do: {:noreply, assign(socket, llm: Advisor.status())}
 
   ## Render
 
@@ -352,6 +359,31 @@ defmodule LevelupWeb.ProfileLive.Show do
         <div class="space-y-3 rounded-xl border border-rule bg-white p-4">
           <h2 class="font-display text-lg font-bold">Advisor</h2>
           <.advisor_status status={@llm} />
+          <form phx-change="select_model" id="model-form">
+            <label for="model" class="block text-sm text-slate">Model</label>
+            <select id="model" name="model" class="mt-1 w-full rounded-md border-rule text-sm">
+              <optgroup
+                :for={{provider, entries} <- Enum.group_by(@llm.models, & &1.model.provider)}
+                label={Models.provider_label(provider)}
+              >
+                <option
+                  :for={%{model: model, available?: available?} <- entries}
+                  value={model.id}
+                  selected={model.id == @llm.model.id}
+                  disabled={!available?}
+                >
+                  {model.label}{if !available?, do: " (set #{Models.provider_env(provider)})"}
+                </option>
+              </optgroup>
+            </select>
+          </form>
+          <p
+            :if={hint = switch_hint(@llm)}
+            id="switch-hint"
+            class="rounded-md bg-marker-soft px-3 py-2 text-sm"
+          >
+            {hint}
+          </p>
           <form phx-change="set_fault" id="fault-form">
             <label for="fault" class="block text-sm text-slate">Simulate an LLM outage</label>
             <select id="fault" name="fault" class="mt-1 w-full rounded-md border-rule text-sm">

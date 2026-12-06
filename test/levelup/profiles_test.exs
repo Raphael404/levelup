@@ -1,5 +1,5 @@
 defmodule Levelup.ProfilesTest do
-  use Levelup.DataCase, async: true
+  use Levelup.DataCase, async: false
 
   import Levelup.Fixtures
 

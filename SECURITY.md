@@ -8,8 +8,9 @@ for this repository. You'll get an answer within a few days.
 
 ## How Levelup handles secrets and data
 
-- The only secret is `ANTHROPIC_API_KEY`. It's read from the environment at
-  runtime and never written to the repository, logs or database.
+- The only secrets are `ANTHROPIC_API_KEY` and `OPENAI_API_KEY`. They're read
+  from the environment at runtime and never written to the repository, logs or
+  database.
 - `SECRET_KEY_BASE` comes from the environment; the Docker start script
   generates one per start if none is given.
 - Prompts sent to the model contain skill names, levels, years and the goal:

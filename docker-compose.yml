@@ -1,5 +1,5 @@
 # docker compose up --build   → http://localhost:4000
-# Optional: ANTHROPIC_API_KEY=... docker compose up   (read from your shell, never stored)
+# Optional: set ANTHROPIC_API_KEY and/or OPENAI_API_KEY in your shell first (never stored)
 services:
   levelup:
     build: .
@@ -7,7 +7,10 @@ services:
       - "4000:4000"
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      LEVELUP_LLM_MODEL: ${LEVELUP_LLM_MODEL:-claude-haiku-5-5}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      LEVELUP_LLM_PROVIDER: ${LEVELUP_LLM_PROVIDER:-}
+      LEVELUP_LLM_MODEL: ${LEVELUP_LLM_MODEL:-}
     volumes:
       - levelup-data:/data
 volumes:

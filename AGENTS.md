@@ -89,8 +89,8 @@ The `elixir-idioms` skill (`.claude/skills/elixir-idioms/SKILL.md`) has examples
 ## Safety
 
 - **Never commit secrets.** No keys, tokens or `.env` values in code, logs, tests,
-  fixtures or the database. The API key is read from `ANTHROPIC_API_KEY` at
-  runtime only (`config/runtime.exs`).
+  fixtures or the database. API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`)
+  are read at runtime only (`config/runtime.exs`).
 - Never log prompts with user data at `:info` or above.
 - No client code or client data anywhere. Demo data is fictional.
 - Don't edit `docs/CHALLENGE.md` or `docs/STACK_TIERS.md` (organiser files).

@@ -16,6 +16,9 @@ defmodule Levelup.DataCase do
 
   use ExUnit.CaseTemplate
 
+  # SQLite allows one writer, and the sandbox keeps each test's transaction
+  # open, so tests that write must not run concurrently: use `async: false`.
+
   alias Ecto.Adapters.SQL.Sandbox
 
   using do

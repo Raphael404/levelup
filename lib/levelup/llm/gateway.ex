@@ -21,6 +21,13 @@ defmodule Levelup.LLM.Gateway do
   Calls run in the caller's process; the GenServer only holds state, so a
   slow model never blocks other callers.
 
+  ## Models
+
+  The gateway also holds the selected model (`select_model/1`). Each call goes
+  to that model's provider module with `model: id` in the options, so switching
+  between Anthropic and OpenAI models needs no change anywhere else. See
+  `Levelup.LLM.Models`.
+
   ## Fault injection
 
   `set_fault/1` makes every call fail in a chosen way, through the same code
@@ -37,7 +44,8 @@ defmodule Levelup.LLM.Gateway do
   require Logger
 
   alias Levelup.LLM
-  alias Levelup.LLM.Request
+  alias Levelup.LLM.{Models, Request}
+  alias Levelup.LLM.Models.Model
 
   @faults [:timeout, :server_error, :malformed_output]
   @log_size 8
@@ -50,7 +58,9 @@ defmodule Levelup.LLM.Gateway do
           failures: non_neg_integer(),
           fault: fault(),
           configured?: boolean(),
-          recent: [map()]
+          recent: [map()],
+          model: Model.t(),
+          models: [%{model: Model.t(), available?: boolean()}]
         }
 
   ## Client
@@ -67,25 +77,51 @@ defmodule Levelup.LLM.Gateway do
   def complete(%Request{} = request, opts \\ []) do
     started = System.monotonic_time()
 
-    {result, attempts} =
+    {result, attempts, model_id} =
       case GenServer.call(__MODULE__, :checkout) do
-        {:ok, fault} -> attempt(request, fault, opts, 1)
-        {:error, :circuit_open} = error -> {error, 0}
+        {:ok, fault, model} ->
+          {result, attempts} = attempt(request, fault, model, opts, 1)
+          {result, attempts, model.id}
+
+        {:error, :circuit_open} = error ->
+          {error, 0, nil}
       end
 
     duration = System.monotonic_time() - started
-    GenServer.cast(__MODULE__, {:report, outcome(result), entry(result, attempts, duration)})
+    entry = entry(result, attempts, duration, model_id)
+    GenServer.cast(__MODULE__, {:report, outcome(result), entry})
     emit_telemetry(result, attempts, duration)
     result
   end
 
-  @doc "Breaker state, active fault and recent calls, for the UI."
+  @doc """
+  Breaker state, active fault, recent calls, the selected model and every
+  model with whether its provider is configured, for the UI.
+  """
   @spec status() :: status()
   def status do
-    __MODULE__
-    |> GenServer.call(:status)
-    |> Map.put(:configured?, LLM.provider().configured?())
+    status = GenServer.call(__MODULE__, :status)
+
+    Map.merge(status, %{
+      configured?: Models.available?(status.model),
+      models: Enum.map(Models.all(), &%{model: &1, available?: Models.available?(&1)})
+    })
   end
+
+  @doc """
+  Selects the model for every following call. Only models whose provider is
+  configured can be selected.
+  """
+  @spec select_model(String.t()) :: :ok | {:error, :unknown_model | :not_configured}
+  def select_model(id) do
+    with {:ok, model} <- Models.fetch(id) |> found(),
+         true <- Models.available?(model) || {:error, :not_configured} do
+      GenServer.call(__MODULE__, {:select_model, model})
+    end
+  end
+
+  defp found({:ok, model}), do: {:ok, model}
+  defp found(:error), do: {:error, :unknown_model}
 
   @doc "Turns fault injection on (one of #{inspect(@faults)}) or off (`nil`)."
   @spec set_fault(fault()) :: :ok
@@ -104,14 +140,14 @@ defmodule Levelup.LLM.Gateway do
   @spec subscribe() :: :ok | {:error, term()}
   def subscribe, do: Phoenix.PubSub.subscribe(Levelup.PubSub, @topic)
 
-  defp attempt(request, fault, opts, attempt) do
+  defp attempt(request, fault, model, opts, attempt) do
     max_attempts = Keyword.get(opts, :max_attempts, LLM.config(:max_attempts, 2))
 
-    case call_once(request, fault, opts) do
+    case call_once(request, fault, model, opts) do
       {:error, reason} = error ->
         if LLM.transient?(reason) and attempt < max_attempts do
           Process.sleep(backoff(attempt))
-          attempt(request, fault, opts, attempt + 1)
+          attempt(request, fault, model, opts, attempt + 1)
         else
           {error, attempt}
         end
@@ -121,12 +157,13 @@ defmodule Levelup.LLM.Gateway do
     end
   end
 
-  defp call_once(request, fault, opts) do
+  defp call_once(request, fault, model, opts) do
     timeout = timeout(fault, opts)
+    opts = Keyword.merge(opts, timeout: timeout, model: model.id)
 
     task =
       Task.Supervisor.async_nolink(Levelup.LLM.TaskSupervisor, fn ->
-        invoke(fault, request, Keyword.put(opts, :timeout, timeout))
+        invoke(fault, model, request, opts)
       end)
 
     case Task.yield(task, timeout) || Task.shutdown(task, :brutal_kill) do
@@ -136,11 +173,11 @@ defmodule Levelup.LLM.Gateway do
     end
   end
 
-  defp invoke(nil, request, opts), do: LLM.provider().complete(request, opts)
-  defp invoke(:timeout, _request, opts), do: Process.sleep(opts[:timeout] * 10)
-  defp invoke(:server_error, _request, _opts), do: {:error, {:http, 503}}
+  defp invoke(nil, %Model{module: module}, request, opts), do: module.complete(request, opts)
+  defp invoke(:timeout, _model, _request, opts), do: Process.sleep(opts[:timeout] * 10)
+  defp invoke(:server_error, _model, _request, _opts), do: {:error, {:http, 503}}
 
-  defp invoke(:malformed_output, _request, _opts),
+  defp invoke(:malformed_output, _model, _request, _opts),
     do: {:ok, "Great question! I would start with the basics and take it from there."}
 
   defp timeout(nil, opts), do: Keyword.get(opts, :timeout, LLM.config(:timeout, 20_000))
@@ -152,8 +189,9 @@ defmodule Levelup.LLM.Gateway do
   defp outcome({:error, reason}) when reason in [:no_api_key, :circuit_open], do: :ignored
   defp outcome({:error, _reason}), do: :failure
 
-  defp entry(result, attempts, duration) do
+  defp entry(result, attempts, duration, model_id) do
     %{
+      model: model_id,
       at: DateTime.utc_now(:second),
       result: if(match?({:ok, _}, result), do: :ok, else: elem(result, 1)),
       attempts: attempts,
@@ -165,7 +203,7 @@ defmodule Levelup.LLM.Gateway do
     :telemetry.execute(
       [:levelup, :llm, :call],
       %{duration: duration, attempts: attempts},
-      %{outcome: outcome(result), provider: LLM.provider()}
+      %{outcome: outcome(result)}
     )
 
     case {outcome(result), result} do
@@ -180,15 +218,15 @@ defmodule Levelup.LLM.Gateway do
   ## Server
 
   @impl GenServer
-  def init(_opts), do: {:ok, initial_state()}
+  def init(_opts), do: {:ok, initial_state(Models.default())}
 
   @impl GenServer
   def handle_call(:checkout, _from, %{breaker: :closed} = state),
-    do: {:reply, {:ok, state.fault}, state}
+    do: {:reply, {:ok, state.fault, state.model}, state}
 
   def handle_call(:checkout, _from, %{breaker: {:open, since}} = state) do
     if now_ms() - since >= LLM.config(:cooldown_ms, 30_000) do
-      {:reply, {:ok, state.fault}, publish(%{state | breaker: :half_open})}
+      {:reply, {:ok, state.fault, state.model}, publish(%{state | breaker: :half_open})}
     else
       {:reply, {:error, :circuit_open}, state}
     end
@@ -198,20 +236,17 @@ defmodule Levelup.LLM.Gateway do
   def handle_call(:checkout, _from, %{breaker: :half_open} = state),
     do: {:reply, {:error, :circuit_open}, state}
 
-  def handle_call(:status, _from, state) do
-    {:reply,
-     %{
-       breaker: breaker_name(state.breaker),
-       failures: state.failures,
-       fault: state.fault,
-       recent: state.recent
-     }, state}
-  end
+  def handle_call(:status, _from, state), do: {:reply, public_status(state), state}
 
   def handle_call({:set_fault, fault}, _from, state),
     do: {:reply, :ok, publish(%{state | fault: fault})}
 
-  def handle_call(:reset, _from, _state), do: {:reply, :ok, publish(initial_state())}
+  # A new model gets a fresh breaker: the old model's failures say nothing
+  # about the new one.
+  def handle_call({:select_model, model}, _from, state),
+    do: {:reply, :ok, publish(%{state | model: model, breaker: :closed, failures: 0})}
+
+  def handle_call(:reset, _from, state), do: {:reply, :ok, publish(initial_state(state.model))}
 
   @impl GenServer
   def handle_cast({:report, outcome, entry}, state) do
@@ -233,21 +268,25 @@ defmodule Levelup.LLM.Gateway do
   defp record(state, entry), do: %{state | recent: Enum.take([entry | state.recent], @log_size)}
 
   defp publish(state) do
-    status = %{
+    Phoenix.PubSub.broadcast(Levelup.PubSub, @topic, {:llm_status, public_status(state)})
+    state
+  end
+
+  defp public_status(state) do
+    %{
       breaker: breaker_name(state.breaker),
       failures: state.failures,
       fault: state.fault,
-      recent: state.recent
+      recent: state.recent,
+      model: state.model
     }
-
-    Phoenix.PubSub.broadcast(Levelup.PubSub, @topic, {:llm_status, status})
-    state
   end
 
   defp breaker_name({:open, _since}), do: :open
   defp breaker_name(name), do: name
 
-  defp initial_state, do: %{breaker: :closed, failures: 0, fault: nil, recent: []}
+  defp initial_state(model),
+    do: %{breaker: :closed, failures: 0, fault: nil, recent: [], model: model}
 
   defp now_ms, do: System.monotonic_time(:millisecond)
 end

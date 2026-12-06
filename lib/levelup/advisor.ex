@@ -97,9 +97,13 @@ defmodule Levelup.Advisor do
     end
   end
 
-  @doc "Gateway status for the UI (breaker, fault, recent calls)."
+  @doc "Gateway status for the UI (breaker, fault, recent calls, models)."
   @spec status() :: Gateway.status()
   def status, do: Gateway.status()
+
+  @doc "Switches the model the advisor uses (any configured provider)."
+  @spec select_model(String.t()) :: :ok | {:error, :unknown_model | :not_configured}
+  def select_model(id), do: Gateway.select_model(id)
 
   defp goal(profile) do
     case Profiles.goal(profile) do

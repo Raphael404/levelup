@@ -4,8 +4,9 @@ defmodule Levelup.LLM.Anthropic do
 
   Configured in `config/runtime.exs` from environment variables:
 
-    * `ANTHROPIC_API_KEY` - required to use the advisor
-    * `LEVELUP_LLM_MODEL` - defaults to `claude-haiku-5-5`
+    * `ANTHROPIC_API_KEY` - required for Claude models
+
+  The model comes from the gateway (`opts[:model]`).
 
   Retries are off here on purpose: the gateway owns retry policy, so
   attempts, backoff and the circuit breaker see every failure.
@@ -37,7 +38,7 @@ defmodule Levelup.LLM.Anthropic do
     [
       url: @url,
       json: %{
-        model: LLM.config(:model, "claude-haiku-5-5"),
+        model: Keyword.get(opts, :model, "claude-haiku-5-5"),
         max_tokens: request.max_tokens,
         system: request.system,
         messages: Enum.map(request.messages, &%{role: &1.role, content: &1.content})
@@ -46,7 +47,7 @@ defmodule Levelup.LLM.Anthropic do
       receive_timeout: Keyword.get(opts, :timeout, 20_000),
       retry: false
     ]
-    |> Keyword.merge(LLM.config(:req_options, []))
+    |> Keyword.merge(LLM.config(:anthropic_req_options, []))
     |> Req.new()
     |> Req.post()
   end
@@ -71,5 +72,5 @@ defmodule Levelup.LLM.Anthropic do
   defp handle_response({:error, exception}),
     do: {:error, {:transport, Exception.message(exception)}}
 
-  defp api_key, do: LLM.config(:api_key)
+  defp api_key, do: LLM.config(:anthropic_api_key)
 end

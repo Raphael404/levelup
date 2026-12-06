@@ -13,6 +13,8 @@ defmodule Levelup.LLM.GatewayTest do
 
   setup do
     Gateway.reset()
+    stub(Levelup.LLM.Mock, :configured?, fn -> true end)
+    :ok = Gateway.select_model("mock-fast")
     Gateway.subscribe()
     on_exit(&Gateway.reset/0)
     stub(Levelup.LLM.Mock, :configured?, fn -> true end)
@@ -21,11 +23,51 @@ defmodule Levelup.LLM.GatewayTest do
 
   @request %Request{system: "test", messages: [%{role: :user, content: "hi"}]}
 
-  test "returns the provider's answer" do
-    expect(Levelup.LLM.Mock, :complete, fn @request, _opts -> {:ok, "hello"} end)
+  test "returns the provider's answer, using the selected model" do
+    expect(Levelup.LLM.Mock, :complete, fn @request, opts ->
+      assert opts[:model] == "mock-fast"
+      {:ok, "hello"}
+    end)
 
     assert {:ok, "hello"} = Gateway.complete(@request)
-    assert_receive {:llm_status, %{breaker: :closed, recent: [%{result: :ok, attempts: 1}]}}
+
+    assert_receive {:llm_status,
+                    %{breaker: :closed, recent: [%{result: :ok, attempts: 1, model: "mock-fast"}]}}
+  end
+
+  describe "select_model/1" do
+    test "switches the model for the following calls and resets the breaker" do
+      stub(Levelup.LLM.Mock, :complete, fn _, _ -> {:error, {:http, 500}} end)
+      for _ <- 1..3, do: Gateway.complete(@request)
+      assert %{breaker: :open} = Gateway.status()
+
+      assert :ok = Gateway.select_model("mock-smart")
+      assert %{breaker: :closed, failures: 0, model: %{id: "mock-smart"}} = Gateway.status()
+
+      expect(Levelup.LLM.Mock, :complete, fn _, opts ->
+        assert opts[:model] == "mock-smart"
+        {:ok, "smarter"}
+      end)
+
+      assert {:ok, "smarter"} = Gateway.complete(@request)
+    end
+
+    test "rejects unknown and unconfigured models" do
+      assert {:error, :unknown_model} = Gateway.select_model("gpt-9000")
+
+      stub(Levelup.LLM.Mock, :configured?, fn -> false end)
+      assert {:error, :not_configured} = Gateway.select_model("mock-smart")
+    end
+
+    test "status lists every model with its availability" do
+      assert %{
+               models: [
+                 %{model: %{id: "mock-fast"}, available?: true},
+                 %{model: %{id: "mock-smart"}}
+               ]
+             } =
+               Gateway.status()
+    end
   end
 
   test "retries a transient error once, then succeeds" do

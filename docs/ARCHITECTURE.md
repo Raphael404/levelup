@@ -15,7 +15,7 @@
                                                           (Task.Supervisor · timeout · retry ·
                                                            circuit breaker · fault injection)
                                                                             │
-                                                         Levelup.LLM behaviour → Anthropic | Mock
+                                                         Levelup.LLM behaviour → Anthropic | OpenAI | Mock
 ```
 
 ## Core ideas
@@ -71,7 +71,9 @@ returns a **deterministic fallback** and the UI says so. Nothing crashes.
 
 `Levelup.LLM.Gateway` runs every call in a `Task.Supervisor` child with a
 timeout, retries transient errors with backoff, and trips a circuit breaker
-after repeated failures. A fault injector (UI toggle "Simulate LLM outage")
+after repeated failures. It also holds the selected model: models are listed in
+config as `{provider, id, label}` (`Levelup.LLM.Models`), and each call goes to
+that provider's module (Anthropic or any OpenAI-compatible API). A fault injector (UI toggle "Simulate LLM outage")
 forces each failure mode for the demo and for tests.
 
 ## Supervision tree

@@ -33,17 +33,26 @@ mix setup
 mix phx.server
 ```
 
-## The advisor's API key (optional)
+## LLMs: Claude and ChatGPT (optional)
 
-Without a key everything works and the advisor uses built-in rules. To use the
-model, set the key in your shell before starting; it is never stored.
+Without any key everything works and the advisor uses built-in rules. Set one or
+both keys in your shell before starting; they are never stored.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...          # macOS / Linux
-$env:ANTHROPIC_API_KEY = "sk-ant-..."        # Windows PowerShell
+export ANTHROPIC_API_KEY=sk-ant-...          # Claude, macOS / Linux
+export OPENAI_API_KEY=sk-...                 # ChatGPT
+$env:OPENAI_API_KEY = "sk-..."               # Windows PowerShell
 ```
 
-`LEVELUP_LLM_MODEL` picks the model (default `claude-haiku-5-5`).
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | enables Claude models |
+| `OPENAI_API_KEY` | enables ChatGPT models |
+| `OPENAI_BASE_URL` | any OpenAI-compatible server, e.g. `http://localhost:11434/v1` (Ollama, no key) |
+| `LEVELUP_LLM_PROVIDER` | start with `anthropic` or `openai` |
+| `LEVELUP_LLM_MODEL` | start with this model id (added to the list if new) |
+
+Switch models at any time in the advisor panel.
 
 ## Troubleshooting
 

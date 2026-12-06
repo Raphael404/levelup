@@ -19,7 +19,7 @@ TypeScript/React).
 | **Gap analysis** from the organisers' skill graph, with reasons; add or remove skills | "Skills you need" | `Levelup.Planning.Gap` |
 | **Learning path** that never puts a skill before what it builds on | "Your path" | `Levelup.Planning.Path` |
 | **Progress check**: sessions, next step, finish date, and what changed when the path changes | Side rail, step buttons, "How your path changed" | `Levelup.Planning` |
-| **Agent feature**: path review, "why this order?" with a guarded reorder, free-text goals | "Ask the advisor to review", "Question the order" | `Levelup.Advisor`, `Levelup.LLM.Gateway` |
+| **Agent feature**: path review, "why this order?" with a guarded reorder, free-text goals, on Claude or ChatGPT | "Ask the advisor to review", "Question the order", model picker | `Levelup.Advisor`, `Levelup.LLM.Gateway` |
 
 When the LLM is slow, failing, unconfigured or answers nonsense, every advisor
 feature falls back to deterministic answers built from the same skill graph, and the
@@ -62,20 +62,27 @@ mix setup        # dependencies, database (with a demo profile), assets
 mix phx.server   # http://localhost:4000
 ```
 
-### The advisor's API key (optional)
+### LLMs: Claude and ChatGPT (optional)
 
-The advisor uses Anthropic's API. Without a key the app is fully usable and the
-advisor runs on built-in rules. To enable it, set the key in your shell before
-starting (never commit it). Docker Compose passes it through the same way.
+The advisor works with **Anthropic (Claude)** and **OpenAI (ChatGPT)** models, and
+with any OpenAI-compatible server such as Ollama. Without any key the app is fully
+usable and the advisor runs on built-in rules. Set one or both keys in your shell
+before starting (never commit them); Docker Compose passes them through.
 
 ```bash
 # macOS / Linux
 export ANTHROPIC_API_KEY=sk-ant-...
+export OPENAI_API_KEY=sk-...
 # Windows PowerShell
 $env:ANTHROPIC_API_KEY = "sk-ant-..."
+$env:OPENAI_API_KEY = "sk-..."
 ```
 
-Optional: `LEVELUP_LLM_MODEL` (default `claude-haiku-5-5`). See `.env.example`.
+Pick the model in the advisor panel while the app runs: every model whose provider
+has a key is selectable, and if the current one keeps failing the panel suggests
+switching. Optional: `LEVELUP_LLM_PROVIDER` (`anthropic` or `openai`),
+`LEVELUP_LLM_MODEL` (any model id) and `OPENAI_BASE_URL` (for example
+`http://localhost:11434/v1` for a local Ollama, no key needed). See `.env.example`.
 
 On Windows, SQLite comes as a precompiled library, so no C compiler is needed. If
 your machine can't use it, `mix setup` tries to compile it and needs the Microsoft
@@ -101,7 +108,9 @@ mix precommit    # warnings as errors, format check, credo --strict, tests
   `priv/data/goals.json` using only ids from that graph.
 - The gap, the path order and the estimates are pure functions, tested rule by rule.
 - `Levelup.LLM.Gateway` runs every model call in a supervised task with a timeout,
-  retries transient errors, and opens a circuit breaker after repeated failures.
+  retries transient errors, and opens a circuit breaker after repeated failures. It
+  sends each call to the selected model's provider (`Levelup.LLM.Anthropic` or
+  `Levelup.LLM.OpenAI`, both behind the `Levelup.LLM` behaviour).
 - Model answers must be JSON in a stated shape; they are validated with embedded Ecto
   schemas, unknown skill ids are dropped, and a proposed reorder is only offered if it
   keeps every prerequisite.
