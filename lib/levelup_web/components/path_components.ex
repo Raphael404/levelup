@@ -298,8 +298,15 @@ defmodule LevelupWeb.PathComponents do
 
   defp names(ids), do: Enum.map_join(ids, ", ", &skill/1)
 
-  # String.capitalize/1 would lowercase skill names such as "SQL".
-  defp upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+  @doc ~S"""
+  Upper-cases the first letter only. `String.capitalize/1` would lowercase the
+  rest, turning "SQL" or "API" into "Sql" or "Api".
+
+      iex> LevelupWeb.PathComponents.upcase_first("the API key was rejected")
+      "The API key was rejected"
+  """
+  def upcase_first(<<first::utf8, rest::binary>>), do: String.upcase(<<first::utf8>>) <> rest
+  def upcase_first(""), do: ""
 
   ## Advisor status
 

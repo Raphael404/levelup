@@ -407,7 +407,7 @@ defmodule LevelupWeb.ProfileLive.Show do
                 <span class={if call.result == :ok, do: "text-moss", else: "text-alert"}>
                   {if call.result == :ok,
                     do: "Answered",
-                    else: String.capitalize(LLM.describe(call.result))}
+                    else: upcase_first(LLM.describe(call.result))}
                 </span>
                 <span class="shrink-0 text-slate">
                   {tries(call.attempts)}{if call.attempts > 0, do: ", #{call.ms} ms"}
