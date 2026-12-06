@@ -77,6 +77,12 @@ C++ Build Tools; WSL 2 or Docker also work.
 
 ## Tests and checks
 
+[![CI](https://github.com/Raphael404/levelup/actions/workflows/ci.yml/badge.svg)](https://github.com/Raphael404/levelup/actions/workflows/ci.yml)
+
+CI runs on every push and pull request: lint (format, warnings as errors, credo),
+unit and integration tests on Ubuntu, macOS and Windows, an assets build, and a
+Docker build with a smoke test. Locally:
+
 ```bash
 mix test         # ~110 tests, no network: the LLM is a Mox mock
 mix precommit    # warnings as errors, format check, credo --strict, tests

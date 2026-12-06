@@ -11,6 +11,9 @@ defmodule LevelupWeb.ProfileLiveTest do
 
   @moduletag :capture_log
 
+  # LLM work runs in start_async; give slow CI machines time to finish it.
+  @async_timeout 2_000
+
   setup :set_mox_from_context
   setup :verify_on_exit!
 
@@ -113,7 +116,7 @@ defmodule LevelupWeb.ProfileLiveTest do
       assert has_element?(view, "#advisor-status", "Simulated outage")
 
       view |> element("#review-button") |> render_click()
-      assert render_async(view) =~ "Built-in review"
+      assert render_async(view, @async_timeout) =~ "Built-in review"
       assert has_element?(view, "#review-fallback", "service had an error (503)")
     end
 
@@ -134,7 +137,7 @@ defmodule LevelupWeb.ProfileLiveTest do
       {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
       view |> element("#review-button") |> render_click()
 
-      html = render_async(view)
+      html = render_async(view, @async_timeout)
       assert html =~ "Advisor review"
       assert html =~ "Strong start."
       assert has_element?(view, "#step-#{step.id}", "Written by the advisor")
@@ -149,7 +152,7 @@ defmodule LevelupWeb.ProfileLiveTest do
 
       view |> form("#ask-form", question: "Why Python before LangChain?") |> render_submit()
 
-      assert render_async(view) =~ "LangChain builds on Python"
+      assert render_async(view, @async_timeout) =~ "LangChain builds on Python"
     end
 
     test "a free-text goal is mapped to skills", %{conn: conn, profile: profile} do
@@ -165,7 +168,7 @@ defmodule LevelupWeb.ProfileLiveTest do
 
       {:ok, view, _html} = live(conn, ~p"/profiles/#{profile}")
 
-      assert render_async(view) =~ "The advisor mapped your goal to skills."
+      assert render_async(view, @async_timeout) =~ "The advisor mapped your goal to skills."
       assert has_element?(view, "#gap-88", "Kubernetes")
     end
   end

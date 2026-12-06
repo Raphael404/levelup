@@ -7,6 +7,8 @@ defmodule Levelup.Release do
       bin/levelup eval "Levelup.Release.seed()"
   """
 
+  alias Levelup.Skills.Catalog
+
   @app :levelup
 
   @doc "Runs all pending migrations."
@@ -30,7 +32,7 @@ defmodule Levelup.Release do
     # The seeds need the repo and the skill catalog, not the whole app.
     {:ok, _, _} =
       Ecto.Migrator.with_repo(Levelup.Repo, fn _repo ->
-        :ignore = Levelup.Skills.Catalog.start_link()
+        :ignore = Catalog.start_link()
         Code.eval_file(seeds)
       end)
 
