@@ -1,6 +1,6 @@
 # 003 · Skill graph and goals
 
-- **Status:** todo
+- **Status:** done
 - **Branch:** `feat/skill-graph`
 - **Capability:** gap analysis (foundation)
 - **Decisions:** D4
@@ -19,8 +19,8 @@ them fast: lookup, search, ancestors, children, siblings, depth.
 
 ## Steps
 
-- [ ] Graph struct + `from_list/1`, `ancestors/2`, `siblings/2`, `depth/2`
-- [ ] handle dangling parents and cycles defensively
-- [ ] `priv/data/goals.json` with roles and projects (only ids from the graph)
-- [ ] loader in the supervision tree
-- [ ] unit tests
+- [x] Graph struct + `from_list/1`, `ancestors/2`, `siblings/2`, `depth/2`
+- [x] handle dangling parents and cycles defensively
+- [x] `priv/data/goals.json` with roles and projects (only ids from the graph)
+- [x] loader in the supervision tree
+- [x] unit tests

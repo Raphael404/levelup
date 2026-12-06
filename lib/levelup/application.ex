@@ -9,12 +9,11 @@ defmodule Levelup.Application do
   def start(_type, _args) do
     children = [
       LevelupWeb.Telemetry,
+      Levelup.Skills.Catalog,
       Levelup.Repo,
       {Ecto.Migrator,
        repos: Application.fetch_env!(:levelup, :ecto_repos), skip: skip_migrations?()},
       {Phoenix.PubSub, name: Levelup.PubSub},
-      # Start a worker by calling: Levelup.Worker.start_link(arg)
-      # {Levelup.Worker, arg},
       # Start to serve requests, typically the last entry
       LevelupWeb.Endpoint
     ]
