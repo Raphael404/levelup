@@ -38,6 +38,9 @@ Every rebuild records what was added, removed or moved, and why.
 - **Question the order**: ask "why X before Y?". The advisor may suggest a new
   order; Levelup only offers it if no skill comes before what it builds on.
 - **Goals in your own words** are mapped to skills when you save the profile.
+- **Model** (side rail): pick any Claude or ChatGPT model whose key is set.
+  Models without a key are shown greyed out with the variable to set. If the
+  current model keeps failing, the panel suggests another one.
 - **Simulate an LLM outage** (side rail): make the model time out, return HTTP
   503 or answer prose. The advisor falls back to rules and says why.
 

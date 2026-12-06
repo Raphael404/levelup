@@ -6,7 +6,7 @@ LiveView pages ─┬─ Levelup.Profiles    skills, levels, years, goal, time
                 └─ Levelup.Advisor     review, challenge, goal mapping
                         │
                         └─ Levelup.LLM.Gateway  timeout · retry · breaker · faults
-                                 └─ Levelup.LLM behaviour → Anthropic | Mox mock
+                                 └─ Levelup.LLM behaviour → Anthropic | OpenAI | Mox mock
 All of them read Levelup.Skills: the skill graph and goals, loaded once at boot.
 ```
 
@@ -31,7 +31,7 @@ Levelup.Supervisor (one_for_one)
 ├── Ecto.Migrator
 ├── Phoenix.PubSub              path and LLM status updates
 ├── Task.Supervisor             LLM calls
-├── Levelup.LLM.Gateway         breaker + fault switch
+├── Levelup.LLM.Gateway         breaker, fault switch, selected model
 └── LevelupWeb.Endpoint
 ```
 
