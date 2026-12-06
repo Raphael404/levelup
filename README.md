@@ -25,23 +25,42 @@ page says why. Try it with the **Simulate an LLM outage** switch on any profile 
 
 ## Run it locally
 
-You need Elixir 1.15 or newer with Erlang/OTP 26 or newer.
+Works on **macOS, Linux and Windows**. CI runs the full test suite on all three
+on every push, and builds and starts the Docker image.
 
-- **macOS:** `brew install elixir`
-- **Windows:** the installer from <https://elixir-lang.org/install.html#windows>
-  (it installs Erlang too)
-- **Linux:** your package manager, or [asdf](https://asdf-vm.com) / [mise](https://mise.jdx.dev)
+### Option 1: one script (needs Elixir)
 
-Then:
+Install Elixir 1.15+ (it brings Erlang):
+
+| OS | Install | Then run |
+|---|---|---|
+| macOS | `brew install elixir` | `./run.sh` |
+| Linux | your package manager, [asdf](https://asdf-vm.com) or [mise](https://mise.jdx.dev) | `./run.sh` |
+| Windows | installer from <https://elixir-lang.org/install.html#windows> | double-click `run.cmd` |
+
+The script installs dependencies and creates the database with a demo profile on
+the first run, then starts the app on <http://localhost:4000>.
+
+### Option 2: Docker (no Elixir needed)
+
+```bash
+docker compose up --build
+```
+
+Then open <http://localhost:4000>. Data lives in a Docker volume.
+
+### Option 3: by hand
 
 ```bash
 mix setup        # dependencies, database (with a demo profile), assets
-mix phx.server   # open http://localhost:4000
+mix phx.server   # http://localhost:4000
 ```
+
+### The advisor's API key (optional)
 
 The advisor uses Anthropic's API. Without a key the app is fully usable and the
 advisor runs on built-in rules. To enable it, set the key in your shell before
-starting the server (never commit it):
+starting (never commit it). Docker Compose passes it through the same way.
 
 ```bash
 # macOS / Linux
@@ -54,7 +73,7 @@ Optional: `LEVELUP_LLM_MODEL` (default `claude-haiku-5-5`). See `.env.example`.
 
 On Windows, SQLite comes as a precompiled library, so no C compiler is needed. If
 your machine can't use it, `mix setup` tries to compile it and needs the Microsoft
-C++ Build Tools; WSL 2 also works.
+C++ Build Tools; WSL 2 or Docker also work.
 
 ## Tests and checks
 
