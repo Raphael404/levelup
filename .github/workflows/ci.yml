@@ -153,8 +153,9 @@ jobs:
             sleep 2
           done
           curl -fs http://localhost:4000/ | grep -q "Levelup"
-          curl -fs http://localhost:4000/profiles/1 | grep -q "Skills you need"
-          curl -fs http://localhost:4000/profiles/1/export | grep -q "^# "
+          # The first render is a skeleton; the export proves the seeded data.
+          curl -fs http://localhost:4000/profiles/1 | grep -q 'id="profile-skeleton"'
+          curl -fs http://localhost:4000/profiles/1/export | grep -q "^Goal: "
           echo "Home page, profile page and export respond."
 
       - name: Container logs
