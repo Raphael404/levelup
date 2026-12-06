@@ -39,6 +39,7 @@ defmodule LevelupWeb.PathComponentsTest do
         PathComponents.key_hint(%{fault: nil, model: @model, recent: [%{result: {:http, 401}}]})
 
       assert hint =~ "OpenAI rejected the API key. Check OPENAI_API_KEY"
+      refute hint =~ "The app is using the key"
     end
 
     test "stays quiet otherwise" do
