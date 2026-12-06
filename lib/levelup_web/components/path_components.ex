@@ -334,6 +334,18 @@ defmodule LevelupWeb.PathComponents do
     do: "Advisor online: #{model.label}, via #{Models.provider_label(model.provider)}"
 
   @doc """
+  What to check when the provider rejected the API key on the last call, or nil.
+  """
+  def key_hint(%{fault: nil, model: model, recent: [%{result: {:http, status}} | _]})
+      when status in [401, 403] do
+    "#{Models.provider_label(model.provider)} rejected the API key. Check " <>
+      "#{Models.provider_env(model.provider)}: it must be a #{Models.provider_label(model.provider)} key, " <>
+      "without quotes or spaces, from an account with API credit. Then restart the app."
+  end
+
+  def key_hint(_status), do: nil
+
+  @doc """
   A suggestion to switch models when the current one keeps failing, or nil.
   During a simulated outage switching wouldn't help, so there is none.
   """

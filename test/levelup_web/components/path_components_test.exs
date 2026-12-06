@@ -23,4 +23,31 @@ defmodule LevelupWeb.PathComponentsTest do
     assert PathComponents.hours(120) == "2 h"
     assert PathComponents.hours(150) == "2.5 h"
   end
+
+  describe "key_hint/1" do
+    @model %Levelup.LLM.Models.Model{
+      id: "gpt-5",
+      provider: :openai,
+      label: "GPT-5",
+      module: Levelup.LLM.OpenAI
+    }
+
+    test "names the variable to check after a rejected key" do
+      hint =
+        PathComponents.key_hint(%{fault: nil, model: @model, recent: [%{result: {:http, 401}}]})
+
+      assert hint =~ "OpenAI rejected the API key. Check OPENAI_API_KEY"
+    end
+
+    test "stays quiet otherwise" do
+      assert PathComponents.key_hint(%{fault: nil, model: @model, recent: [%{result: :ok}]}) ==
+               nil
+
+      assert PathComponents.key_hint(%{
+               fault: :server_error,
+               model: @model,
+               recent: [%{result: {:http, 401}}]
+             }) == nil
+    end
+  end
 end

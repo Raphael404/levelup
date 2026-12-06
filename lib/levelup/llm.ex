@@ -80,6 +80,9 @@ defmodule Levelup.LLM do
   def describe({:http, status}) when status >= 500,
     do: "the model service had an error (#{status})"
 
+  def describe({:http, status}) when status in [401, 403],
+    do: "the API key was rejected (#{status})"
+
   def describe({:http, status}), do: "the model rejected the request (#{status})"
   def describe({:transport, _}), do: "the model couldn't be reached"
   def describe({:crashed, _}), do: "the request crashed"
