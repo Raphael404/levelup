@@ -11,7 +11,8 @@ I corrected it. It is an index, not a transcript: long pastes (hackathon
 page, Slack threads, error logs) are summarised, and **two API keys I pasted
 by mistake are left out**. The full chat is linked below.
 
-- Full chat: _add the share link here_
+- Full chat: not published, because it contains the API keys pasted by
+  mistake. This index and the commit history cover it.
 - Every step below maps to a branch in `git log --merges` and a file in `tasks/`.
 
 ## 1. Understanding the challenge
@@ -78,4 +79,5 @@ replacing an `acc ++ [x]` accumulation and removing generated secret literals.
 | My prompt | What the agent did |
 |---|---|
 | "what am I missing from the hackathon requirements" | Listed what was left: video, session logs, `mix.lock`, decision log in my words, form, key revocation. |
-| "do everything except the video" | Generated `mix.lock` through a one-off GitHub Actions job (hex.pm was blocked in its sandbox), wrote this log, drafted the form answers. |
+| "do everything except the video" | Generated `mix.lock` through a one-off GitHub Actions job (hex.pm was blocked in its sandbox), wrote this log, drafted the form answers. Retaking the README screenshots showed the question box didn't clear after asking (LiveView keeps a focused input's value); fixed. |
+| "do everything, push the logs, and record a full 3-minute demo video" | Recorded the demo by driving the real app in headless Chrome with a scripted cursor and burnt-in captions (no voice: text-to-speech models were blocked). The dry runs caught two more bugs, fixed before the final take: the home page showed the seeded profile as "100%, 0 of 0 steps", and confirmations never went away (`tasks/015`). |
