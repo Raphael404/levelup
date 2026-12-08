@@ -18,7 +18,13 @@ defmodule LevelupWeb.HomeLive do
 
   defp list_profiles do
     Enum.map(Profiles.list_profiles(), fn profile ->
-      steps = Planning.list_steps(profile)
+      # A seeded or imported profile has no path until something builds it.
+      steps =
+        case Planning.ensure_path(profile) do
+          {:ok, steps} -> steps
+          {:error, _no_goal_or_invalid} -> []
+        end
+
       goal = with {:ok, goal} <- Profiles.goal(profile), do: goal.name
 
       %{profile: profile, goal: goal, progress: Planning.progress(steps, profile.daily_minutes)}
