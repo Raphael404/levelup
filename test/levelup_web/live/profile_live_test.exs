@@ -93,6 +93,16 @@ defmodule LevelupWeb.ProfileLiveTest do
       assert has_element?(view, "#profile-#{profile.id}", "Sample learner")
       assert has_element?(view, "#profile-#{profile.id}", "AI Engineer")
     end
+
+    test "builds the path of a profile nobody has opened yet", %{conn: conn} do
+      profile = profile_fixture()
+      assert Planning.list_steps(profile) == []
+
+      {:ok, view, _html} = live(conn, ~p"/")
+
+      assert Planning.list_steps(profile) != []
+      refute has_element?(view, "#profile-#{profile.id}", "0 of 0 steps")
+    end
   end
 
   describe "form" do
